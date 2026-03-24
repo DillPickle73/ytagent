@@ -21,6 +21,10 @@ Requirements for Milestone 1 (local pipeline: research → script → production
 - [ ] **INFRA-10**: YouTube API quota tracker exposes can_afford(), spend(), get_remaining() with daily reset at midnight PT
 - [ ] **INFRA-11**: Orchestrator skeleton processes one video at a time through the pipeline, pausing at PENDING_APPROVAL
 - [ ] **INFRA-12**: Project directory structure matches spec (agents/, tools/, data/, tests/)
+- [ ] **INFRA-13**: All DB tables include channel_id column for multi-channel isolation
+- [ ] **INFRA-14**: All agents accept channel_id parameter and operate within that channel's context
+- [ ] **INFRA-15**: File storage namespaced by channel (data/{channel_id}/scripts/, renders/, thumbnails/, metadata/, logs/)
+- [ ] **INFRA-16**: Single-channel default behavior when only one channel configured; scales to multiple without refactoring
 
 ### Research
 
@@ -83,6 +87,8 @@ Requirements for Milestone 1 (local pipeline: research → script → production
 - [ ] **APPR-04**: Reject button saves written feedback and re-queues video to specified pipeline stage
 - [ ] **APPR-05**: Discard button kills the video entirely without re-queuing
 - [ ] **APPR-06**: Terminal notification alerts user when approval is ready (plyer desktop popup with terminal bell fallback)
+- [ ] **APPR-07**: Approval UI requires user to rate video before publishing: hook strength (1-10), retention potential (1-10), uniqueness (1-10)
+- [ ] **APPR-08**: Ratings stored in DB linked to video record and injected into future agent context to guide improvements
 
 ## v2 Requirements
 
@@ -143,6 +149,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-10 | Phase 1 | Pending |
 | INFRA-11 | Phase 1 | Pending |
 | INFRA-12 | Phase 1 | Pending |
+| INFRA-13 | Phase 1 | Pending |
+| INFRA-14 | Phase 1 | Pending |
+| INFRA-15 | Phase 1 | Pending |
+| INFRA-16 | Phase 1 | Pending |
 | RSCH-01 | Phase 2 | Pending |
 | RSCH-02 | Phase 2 | Pending |
 | RSCH-03 | Phase 2 | Pending |
@@ -184,12 +194,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | APPR-04 | Phase 6 | Pending |
 | APPR-05 | Phase 6 | Pending |
 | APPR-06 | Phase 6 | Pending |
+| APPR-07 | Phase 6 | Pending |
+| APPR-08 | Phase 6 | Pending |
 
 **Coverage:**
-- v1 requirements: 45 total
-- Mapped to phases: 45
+- v1 requirements: 51 total
+- Mapped to phases: 51
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-03-23*
-*Last updated: 2026-03-23 after initial definition*
+*Last updated: 2026-03-24 after adding multi-channel support + user feedback ratings from spec*

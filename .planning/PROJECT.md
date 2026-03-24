@@ -17,6 +17,7 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 ### Active
 
 - [ ] Multi-agent pipeline: research → script → production → SEO → thumbnail → approval → publish
+- [ ] Multi-channel architecture: all agents accept channel_id, DB tables include channel_id, file storage namespaced by channel (data/{channel_id}/*)
 - [ ] Claude API integration (Opus for scripts, Sonnet for everything else) via Anthropic SDK
 - [ ] Topic research using yt-dlp competitor scraping + pytrends with fallback chain
 - [ ] Script generation with structural diversity enforcement (hook styles, narrative arcs, visual approaches)
@@ -26,6 +27,7 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 - [ ] SEO metadata generation (titles, descriptions, tags, hashtags)
 - [ ] Thumbnail generation via FLUX.1-schnell (HuggingFace free API) + Pillow post-processing
 - [ ] Flask-based approval UI showing video, titles, description, thumbnail, approve/reject/discard
+- [ ] User feedback ratings in approval UI (hook strength, retention potential, uniqueness 1-10) stored in DB and injected into future agent context
 - [ ] SQLite state machine tracking video pipeline stages
 - [ ] YouTube API quota tracker with daily limit enforcement
 - [ ] Orchestrator with APScheduler (video cycles, research refresh, competitor analysis, analytics)
@@ -56,7 +58,7 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 
 **Environment:** Windows 11 native. Python >=3.10, <3.13. System deps: espeak-ng (Windows build), ffmpeg (Windows build). No API keys set up yet — all initial dev/testing at $0 using MoviePy fallback mode.
 
-**Architecture:** Each agent is a Python class in `agents/` calling Claude API directly via Anthropic SDK. Orchestrator coordinates via SQLite-backed state machine. Config via `config.yaml`, secrets via `.env`.
+**Architecture:** Each agent is a Python class in `agents/` calling Claude API directly via Anthropic SDK. Orchestrator coordinates via SQLite-backed state machine. Config via `config.yaml`, secrets via `.env`. Multi-channel architecture: all agents accept `channel_id`, DB tables scoped by channel, file storage namespaced under `data/{channel_id}/`. Single-channel is the default, but the system scales to multiple channels without refactoring.
 
 **Milestone 1 scope:** Phases 1-3 only (research → script → production → SEO → thumbnail → local approval UI). No YouTube upload, no analytics, no AI video generation. Full local pipeline testable at $0.
 
