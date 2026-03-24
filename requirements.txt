@@ -1,0 +1,69 @@
+# YTAgent — Python Dependencies
+# Install torch CPU-only first (large ~2GB):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Then install the rest:
+#   pip install -r requirements.txt
+
+# Claude API SDK
+anthropic>=0.39.0
+
+# TTS (Kokoro + dependencies)
+kokoro>=0.9.4
+misaki[en]
+soundfile
+
+# Video editing
+moviepy>=2.0
+Pillow>=10.0
+
+# Speech-to-text (captions)
+openai-whisper>=20240930
+
+# Torch — required by both Kokoro and Whisper
+# NOTE: Install CPU-only version separately if no GPU:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# torch is listed here as a marker but install it manually first
+# torch
+
+# Web UI (approval gate)
+flask>=3.0
+
+# Scheduling
+APScheduler>=3.10,<4.0
+
+# YouTube API
+google-api-python-client>=2.100.0
+google-auth-oauthlib>=1.0.0
+google-auth-httplib2>=0.2.0
+
+# Research / scraping
+yt-dlp>=2024.0
+pytrends>=4.9.0
+
+# AI video generation (production mode)
+fal-client>=0.4.0
+
+# Image generation (thumbnails)
+huggingface-hub>=0.20.0
+
+# Config & environment
+python-dotenv>=1.0
+pyyaml>=6.0
+
+# Desktop notifications
+plyer>=2.1.0
+
+# HTTP
+requests>=2.31.0
+
+# Data validation
+pydantic>=2.0
+
+# Logging
+loguru>=0.7
+
+# CLI output
+rich>=13.0
+
+# Testing
+pytest>=8.0
