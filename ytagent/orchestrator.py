@@ -1,5 +1,6 @@
 import sqlite3
 from loguru import logger
+from ytagent.agents.research import ResearchAgent
 from ytagent.config.models import AppConfig
 from ytagent.db.state_machine import PipelineState, advance_state, create_video, TRANSITIONS
 
@@ -90,6 +91,19 @@ class Orchestrator:
         ).fetchone()
         return PipelineState(final["state"])
 
+    def run_research(self, channel_id: str | None = None) -> dict:
+        """Run the research agent to generate a fresh topic queue.
+
+        Returns the topic queue dict with ranked topics.
+        """
+        ch = channel_id or self.config.default_channel_id
+        agent = ResearchAgent(conn=self.conn, config=self.config, channel_id=ch)
+        queue = agent.run()
+        logger.info(
+            f"[orchestrator] Research complete: {len(queue.get('topics', []))} topics queued"
+        )
+        return queue
+
     def run(
         self,
         topic_slug: str | None = None,
@@ -97,8 +111,8 @@ class Orchestrator:
     ) -> PipelineState | None:
         """Run the pipeline for one video.
 
-        If topic_slug is provided, creates a new video record for that topic.
-        Otherwise picks the oldest QUEUED video for the channel.
+        Call run_research() first to generate topics, then call run() with a
+        topic_slug from the queue. If topic_slug is None, picks oldest QUEUED video.
 
         Returns the final PipelineState, or None if no queued videos found.
         """
