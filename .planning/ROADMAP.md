@@ -46,11 +46,12 @@ Plans:
   1. Research agent pulls metadata from top 20 competitor videos using yt-dlp and extracts titles, view counts, and publish dates
   2. Trending topics are discovered via pytrends with automatic fallback to yt-dlp search when pytrends fails, and all failures are logged with timestamps
   3. Topics are scored and ranked, producing a top-10 queue in data/{channel_id}/topic_queue.json that excludes previously covered topics
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
+- [ ] 02-01-PLAN.md — Config extensions (competitors, research sections), schema update (topic_history keywords/video_id), research fixture
+- [ ] 02-02-PLAN.md — ResearchAgent implementation: scraping helpers, fallback chain, scoring formula, dedup, queue output
+- [ ] 02-03-PLAN.md — Unit tests for all RSCH requirements + wire ResearchAgent into Orchestrator
 
 ### Phase 3: Script Agent
 **Goal**: The system generates YouTube Shorts scripts that vary in structure across videos, preventing the repetitive patterns that trigger YouTube's AI content detection
@@ -124,7 +125,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Infrastructure & Foundation | 3/3 | Complete   | 2026-03-25 |
-| 2. Research Agent | 0/2 | Not started | - |
+| 2. Research Agent | 0/3 | Not started | - |
 | 3. Script Agent | 0/2 | Not started | - |
 | 4. Audio & Video Production | 0/3 | Not started | - |
 | 5. SEO & Thumbnails | 0/2 | Not started | - |
