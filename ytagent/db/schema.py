@@ -47,10 +47,12 @@ CREATE TABLE IF NOT EXISTS metrics (
 
 CREATE_TOPIC_HISTORY = """
 CREATE TABLE IF NOT EXISTS topic_history (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    channel_id  TEXT    NOT NULL DEFAULT 'default',
-    topic_slug  TEXT    NOT NULL,
-    published_at TEXT
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id   TEXT    NOT NULL DEFAULT 'default',
+    topic_slug   TEXT    NOT NULL,
+    published_at TEXT,
+    keywords     TEXT,
+    video_id     INTEGER REFERENCES videos(id)
 )"""
 
 CREATE_QUOTA_USAGE = """

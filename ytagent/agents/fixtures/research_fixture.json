@@ -1,0 +1,57 @@
+{
+  "channel_id": "default",
+  "generated_at": "2026-01-01T00:00:00Z",
+  "topics": [
+    {
+      "rank": 1,
+      "title": "The Hidden Cost of AI Training",
+      "score": 0.87,
+      "score_breakdown": {
+        "trend_velocity": 0.30,
+        "competitor_view_count": 0.22,
+        "content_gap": 0.20,
+        "cpm_boost": 0.10,
+        "breakout_score": 0.05
+      },
+      "keywords": ["AI", "training", "cost", "hidden"],
+      "source": "pytrends",
+      "competitor_evidence": [
+        {"title": "Why AI Costs So Much", "view_velocity": 5000.0, "channel": "@TechExplained"}
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "Quantum Computing Just Got Real",
+      "score": 0.72,
+      "score_breakdown": {
+        "trend_velocity": 0.25,
+        "competitor_view_count": 0.18,
+        "content_gap": 0.20,
+        "cpm_boost": 0.0,
+        "breakout_score": 0.09
+      },
+      "keywords": ["quantum", "computing", "real"],
+      "source": "ytdlp_search",
+      "competitor_evidence": [
+        {"title": "Quantum Computers Explained", "view_velocity": 3200.0, "channel": "@ScienceDaily"}
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "Why Banks Are Buying Bitcoin Now",
+      "score": 0.65,
+      "score_breakdown": {
+        "trend_velocity": 0.20,
+        "competitor_view_count": 0.15,
+        "content_gap": 0.10,
+        "cpm_boost": 0.15,
+        "breakout_score": 0.05
+      },
+      "keywords": ["banks", "bitcoin", "buying", "finance"],
+      "source": "competitor",
+      "competitor_evidence": [
+        {"title": "Banks vs Bitcoin 2026", "view_velocity": 4100.0, "channel": "@FinanceHub"}
+      ]
+    }
+  ]
+}
