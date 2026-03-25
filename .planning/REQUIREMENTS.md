@@ -28,11 +28,11 @@ Requirements for Milestone 1 (local pipeline: research → script → production
 
 ### Research
 
-- [ ] **RSCH-01**: Research agent uses yt-dlp to pull metadata from top 20 competitor videos in niche
-- [ ] **RSCH-02**: Research agent uses pytrends for trending queries with fallback chain (yt-dlp search → YouTube API search.list as last resort)
-- [ ] **RSCH-03**: Topics are scored on trend velocity, competitor view count, content gap, and CPM-friendly keywords
+- [x] **RSCH-01**: Research agent uses yt-dlp to pull metadata from top 20 competitor videos in niche
+- [x] **RSCH-02**: Research agent uses pytrends for trending queries with fallback chain (yt-dlp search → YouTube API search.list as last resort)
+- [x] **RSCH-03**: Topics are scored on trend velocity, competitor view count, content gap, and CPM-friendly keywords
 - [x] **RSCH-04**: Research agent cross-references against published_topics.json to avoid repeating covered topics
-- [ ] **RSCH-05**: Research agent outputs ranked topic queue (top 10) to data/topic_queue.json
+- [x] **RSCH-05**: Research agent outputs ranked topic queue (top 10) to data/topic_queue.json
 - [x] **RSCH-06**: All pytrends failures are logged to data/logs/research.log with timestamps
 
 ### Script
@@ -153,11 +153,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-14 | Phase 1 | Complete |
 | INFRA-15 | Phase 1 | Complete |
 | INFRA-16 | Phase 1 | Complete |
-| RSCH-01 | Phase 2 | Pending |
-| RSCH-02 | Phase 2 | Pending |
-| RSCH-03 | Phase 2 | Pending |
+| RSCH-01 | Phase 2 | Complete |
+| RSCH-02 | Phase 2 | Complete |
+| RSCH-03 | Phase 2 | Complete |
 | RSCH-04 | Phase 2 | Complete |
-| RSCH-05 | Phase 2 | Pending |
+| RSCH-05 | Phase 2 | Complete |
 | RSCH-06 | Phase 2 | Complete |
 | SCRP-01 | Phase 3 | Pending |
 | SCRP-02 | Phase 3 | Pending |
