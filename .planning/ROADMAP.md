@@ -51,7 +51,7 @@ Plans:
 Plans:
 - [x] 02-01-PLAN.md — Config extensions (competitors, research sections), schema update (topic_history keywords/video_id), research fixture
 - [x] 02-02-PLAN.md — ResearchAgent implementation: scraping helpers, fallback chain, scoring formula, dedup, queue output
-- [ ] 02-03-PLAN.md — Unit tests for all RSCH requirements + wire ResearchAgent into Orchestrator
+- [x] 02-03-PLAN.md — Unit tests for all RSCH requirements + wire ResearchAgent into Orchestrator
 
 ### Phase 3: Script Agent
 **Goal**: The system generates YouTube Shorts scripts that vary in structure across videos, preventing the repetitive patterns that trigger YouTube's AI content detection
