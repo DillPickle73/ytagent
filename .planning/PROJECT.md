@@ -22,7 +22,7 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 - [ ] Multi-agent pipeline: research → script → production → SEO → thumbnail → approval → publish
 - [x] Multi-channel architecture *(see Validated)*
 - [x] Claude API integration *(see Validated)*
-- [ ] Topic research using yt-dlp competitor scraping + pytrends with fallback chain
+- [x] Topic research using yt-dlp competitor scraping + pytrends with fallback chain — *Validated in Phase 2: Research Agent*
 - [ ] Script generation with structural diversity enforcement (hook styles, narrative arcs, visual approaches)
 - [ ] Kokoro TTS local voiceover generation (zero cost)
 - [ ] MoviePy video assembly with captions (Whisper), text overlays, branded intro/outro
@@ -107,4 +107,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-24 after Phase 1 completion*
+*Last updated: 2026-03-25 after Phase 2 completion*
