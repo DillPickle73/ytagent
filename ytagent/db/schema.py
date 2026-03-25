@@ -1,0 +1,84 @@
+import sqlite3
+from pathlib import Path
+
+CREATE_VIDEOS = """
+CREATE TABLE IF NOT EXISTS videos (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id  TEXT    NOT NULL DEFAULT 'default',
+    topic_slug  TEXT    NOT NULL,
+    state       TEXT    NOT NULL DEFAULT 'QUEUED',
+    retry_count INTEGER NOT NULL DEFAULT 0,
+    error       TEXT,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+)"""
+
+CREATE_STATE_TRANSITIONS = """
+CREATE TABLE IF NOT EXISTS state_transitions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    video_id    INTEGER NOT NULL,
+    channel_id  TEXT    NOT NULL,
+    from_state  TEXT    NOT NULL,
+    to_state    TEXT    NOT NULL,
+    error       TEXT,
+    ts          TEXT    NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (video_id) REFERENCES videos(id)
+)"""
+
+CREATE_STRUCTURE_LOG = """
+CREATE TABLE IF NOT EXISTS structure_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id  TEXT    NOT NULL DEFAULT 'default',
+    video_id    INTEGER,
+    hook_style  TEXT,
+    narrative   TEXT,
+    ts          TEXT    NOT NULL DEFAULT (datetime('now'))
+)"""
+
+CREATE_METRICS = """
+CREATE TABLE IF NOT EXISTS metrics (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id  TEXT    NOT NULL DEFAULT 'default',
+    video_id    INTEGER,
+    metric_name TEXT    NOT NULL,
+    value       REAL,
+    ts          TEXT    NOT NULL DEFAULT (datetime('now'))
+)"""
+
+CREATE_TOPIC_HISTORY = """
+CREATE TABLE IF NOT EXISTS topic_history (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id  TEXT    NOT NULL DEFAULT 'default',
+    topic_slug  TEXT    NOT NULL,
+    published_at TEXT
+)"""
+
+CREATE_QUOTA_USAGE = """
+CREATE TABLE IF NOT EXISTS quota_usage (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id  TEXT    NOT NULL DEFAULT 'default',
+    date        TEXT    NOT NULL,
+    units_spent INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(channel_id, date)
+)"""
+
+
+def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
+    """Initialize SQLite database with all 6 tables and WAL mode enabled."""
+    if db_path != ":memory:":
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    for stmt in [
+        CREATE_VIDEOS,
+        CREATE_STATE_TRANSITIONS,
+        CREATE_STRUCTURE_LOG,
+        CREATE_METRICS,
+        CREATE_TOPIC_HISTORY,
+        CREATE_QUOTA_USAGE,
+    ]:
+        conn.execute(stmt)
+    conn.commit()
+    return conn
