@@ -34,7 +34,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Package scaffold, config system, startup checks, and channel-namespaced file storage
+- [x] 01-01-PLAN.md — Package scaffold, config system, startup checks, and channel-namespaced file storage
 - [ ] 01-02-PLAN.md — SQLite schema, pipeline state machine, and YouTube quota tracker
 - [ ] 01-03-PLAN.md — BaseAgent with mock/retry/logging, orchestrator skeleton, and entry point wiring
 
@@ -123,7 +123,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Infrastructure & Foundation | 0/3 | Not started | - |
+| 1. Infrastructure & Foundation | 1/3 | In Progress|  |
 | 2. Research Agent | 0/2 | Not started | - |
 | 3. Script Agent | 0/2 | Not started | - |
 | 4. Audio & Video Production | 0/3 | Not started | - |
