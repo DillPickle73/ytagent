@@ -49,7 +49,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Config extensions (competitors, research sections), schema update (topic_history keywords/video_id), research fixture
+- [x] 02-01-PLAN.md — Config extensions (competitors, research sections), schema update (topic_history keywords/video_id), research fixture
 - [ ] 02-02-PLAN.md — ResearchAgent implementation: scraping helpers, fallback chain, scoring formula, dedup, queue output
 - [ ] 02-03-PLAN.md — Unit tests for all RSCH requirements + wire ResearchAgent into Orchestrator
 
@@ -125,7 +125,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Infrastructure & Foundation | 3/3 | Complete   | 2026-03-25 |
-| 2. Research Agent | 0/3 | Not started | - |
+| 2. Research Agent | 1/3 | In Progress|  |
 | 3. Script Agent | 0/2 | Not started | - |
 | 4. Audio & Video Production | 0/3 | Not started | - |
 | 5. SEO & Thumbnails | 0/2 | Not started | - |
