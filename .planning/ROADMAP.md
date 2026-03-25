@@ -31,12 +31,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. BaseAgent subclass can make a Claude API call (or mock) with retry logic, and the call is logged with timestamp, token count, and cost to both the agent log file and api_costs.json
   4. The orchestrator can advance a video through pipeline stages one at a time, pausing at PENDING_APPROVAL
   5. File storage creates and respects channel-namespaced directories (data/{channel_id}/scripts/, renders/, thumbnails/, metadata/, logs/)
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
-- [ ] 01-03: TBD
+- [ ] 01-01-PLAN.md — Package scaffold, config system, startup checks, and channel-namespaced file storage
+- [ ] 01-02-PLAN.md — SQLite schema, pipeline state machine, and YouTube quota tracker
+- [ ] 01-03-PLAN.md — BaseAgent with mock/retry/logging, orchestrator skeleton, and entry point wiring
 
 ### Phase 2: Research Agent
 **Goal**: The system can analyze competitors and trends to produce a ranked queue of documentary topics worth making videos about
@@ -119,7 +119,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
