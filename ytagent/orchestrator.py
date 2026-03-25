@@ -1,0 +1,130 @@
+import sqlite3
+from loguru import logger
+from ytagent.config.models import AppConfig
+from ytagent.db.state_machine import PipelineState, advance_state, create_video, TRANSITIONS
+
+# Maps each state to the next success state and the agent that handles it.
+# None as agent_name means auto-advance (no agent work required).
+PIPELINE_STAGES = [
+    (PipelineState.QUEUED,      PipelineState.SCRIPTED,          "script"),
+    (PipelineState.SCRIPTED,    PipelineState.PRODUCED,          "production"),
+    (PipelineState.PRODUCED,    PipelineState.THUMBNAILED,       "thumbnail"),
+    (PipelineState.THUMBNAILED, PipelineState.SEO_DONE,          "seo"),
+    (PipelineState.SEO_DONE,    PipelineState.PENDING_APPROVAL,  None),   # auto-advance
+]
+
+# Maps each from-state to its corresponding FAILED_* state for error handling
+STAGE_FAIL_MAP = {
+    PipelineState.QUEUED:      PipelineState.FAILED_SCRIPT,
+    PipelineState.SCRIPTED:    PipelineState.FAILED_PRODUCTION,
+    PipelineState.PRODUCED:    PipelineState.FAILED_THUMBNAIL,
+    PipelineState.THUMBNAILED: PipelineState.FAILED_SEO,
+}
+
+
+class Orchestrator:
+    """Pipeline orchestrator: advances one video at a time through all stages.
+
+    In Phase 1 all agents are stubs — the orchestrator advances state directly.
+    Real agents will be wired in Phases 2-5.
+    """
+
+    def __init__(self, conn: sqlite3.Connection, config: AppConfig):
+        self.conn = conn
+        self.config = config
+        self.max_retries = config.pipeline.max_retries  # 2 per D-11
+
+    def process_video(self, video_id: int) -> PipelineState:
+        """Process a single video through the pipeline until PENDING_APPROVAL or failure.
+
+        Returns the final PipelineState reached.
+        """
+        for from_state, to_state, agent_name in PIPELINE_STAGES:
+            row = self.conn.execute(
+                "SELECT state, retry_count FROM videos WHERE id=?", (video_id,)
+            ).fetchone()
+            current = PipelineState(row["state"])
+
+            if current != from_state:
+                # Skip stages already passed (e.g. resuming a partial run)
+                continue
+
+            logger.info(
+                f"[orchestrator] Processing video {video_id}: "
+                f"{from_state.value} -> {to_state.value}"
+            )
+
+            try:
+                if agent_name:
+                    # In Phase 1, agents are stubs — just advance the state.
+                    # Real agents will be wired in Phases 2-5.
+                    logger.info(
+                        f"[orchestrator] Agent '{agent_name}' would run here (stub)"
+                    )
+                advance_state(self.conn, video_id, to_state)
+            except Exception as e:
+                fail_state = STAGE_FAIL_MAP.get(from_state)
+                if fail_state and row["retry_count"] < self.max_retries:
+                    logger.warning(
+                        f"[orchestrator] Video {video_id} failed at "
+                        f"{from_state.value}: {e}. Marking for retry..."
+                    )
+                    advance_state(self.conn, video_id, fail_state, error=str(e))
+                    # Return current state; caller may re-invoke process_video to retry
+                else:
+                    logger.error(
+                        f"[orchestrator] Video {video_id} failed permanently "
+                        f"at {from_state.value}: {e}"
+                    )
+                    if fail_state:
+                        advance_state(self.conn, video_id, fail_state, error=str(e))
+                return PipelineState(
+                    self.conn.execute(
+                        "SELECT state FROM videos WHERE id=?", (video_id,)
+                    ).fetchone()["state"]
+                )
+
+        # Return final state after processing all stages
+        final = self.conn.execute(
+            "SELECT state FROM videos WHERE id=?", (video_id,)
+        ).fetchone()
+        return PipelineState(final["state"])
+
+    def run(
+        self,
+        topic_slug: str | None = None,
+        channel_id: str | None = None,
+    ) -> PipelineState | None:
+        """Run the pipeline for one video.
+
+        If topic_slug is provided, creates a new video record for that topic.
+        Otherwise picks the oldest QUEUED video for the channel.
+
+        Returns the final PipelineState, or None if no queued videos found.
+        """
+        ch = channel_id or self.config.default_channel_id
+
+        if topic_slug:
+            video_id = create_video(self.conn, ch, topic_slug)
+            logger.info(
+                f"[orchestrator] Created video {video_id} for topic "
+                f"'{topic_slug}' on channel '{ch}'"
+            )
+        else:
+            row = self.conn.execute(
+                "SELECT id FROM videos WHERE channel_id=? AND state=? "
+                "ORDER BY created_at LIMIT 1",
+                (ch, PipelineState.QUEUED.value),
+            ).fetchone()
+            if not row:
+                logger.info(
+                    f"[orchestrator] No queued videos for channel '{ch}'"
+                )
+                return None
+            video_id = row["id"]
+
+        final_state = self.process_video(video_id)
+        logger.info(
+            f"[orchestrator] Video {video_id} reached state: {final_state.value}"
+        )
+        return final_state

@@ -69,8 +69,23 @@ def run_startup_checks() -> bool:
 def main():
     run_startup_checks()
     config = load_config()
+
+    from ytagent.db.schema import init_db
+    from ytagent.orchestrator import Orchestrator
+
+    conn = init_db()
     ensure_channel_dirs(config.default_channel_id)
-    print(f"YTAgent initialized. Channel: {config.default_channel_id}")
+
+    orchestrator = Orchestrator(conn, config)
+
+    # Phase 1: demo run with a test topic
+    if len(sys.argv) > 1 and sys.argv[1] == "demo":
+        result = orchestrator.run(topic_slug="demo-topic")
+        if result:
+            print(f"Demo complete. Final state: {result.value}")
+    else:
+        print(f"YTAgent initialized. Channel: {config.default_channel_id}")
+        print("Run with 'demo' argument to process a test video: python -m ytagent demo")
 
 
 if __name__ == "__main__":
