@@ -12,13 +12,16 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] Multi-channel architecture: all agents accept channel_id, DB tables include channel_id, file storage namespaced by channel (data/{channel_id}/*) — *Validated in Phase 1: Infrastructure Foundation*
+- [x] SQLite state machine tracking video pipeline stages — *Validated in Phase 1*
+- [x] YouTube API quota tracker with daily limit enforcement — *Validated in Phase 1*
+- [x] Claude API integration via Anthropic SDK (mock-aware, with retry) — *Validated in Phase 1*
 
 ### Active
 
 - [ ] Multi-agent pipeline: research → script → production → SEO → thumbnail → approval → publish
-- [ ] Multi-channel architecture: all agents accept channel_id, DB tables include channel_id, file storage namespaced by channel (data/{channel_id}/*)
-- [ ] Claude API integration (Opus for scripts, Sonnet for everything else) via Anthropic SDK
+- [x] Multi-channel architecture *(see Validated)*
+- [x] Claude API integration *(see Validated)*
 - [ ] Topic research using yt-dlp competitor scraping + pytrends with fallback chain
 - [ ] Script generation with structural diversity enforcement (hook styles, narrative arcs, visual approaches)
 - [ ] Kokoro TTS local voiceover generation (zero cost)
@@ -28,8 +31,8 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 - [ ] Thumbnail generation via FLUX.1-schnell (HuggingFace free API) + Pillow post-processing
 - [ ] Flask-based approval UI showing video, titles, description, thumbnail, approve/reject/discard
 - [ ] User feedback ratings in approval UI (hook strength, retention potential, uniqueness 1-10) stored in DB and injected into future agent context
-- [ ] SQLite state machine tracking video pipeline stages
-- [ ] YouTube API quota tracker with daily limit enforcement
+- [x] SQLite state machine *(see Validated)*
+- [x] YouTube API quota tracker *(see Validated)*
 - [ ] Orchestrator with APScheduler (video cycles, research refresh, competitor analysis, analytics)
 - [ ] Chat mode for user directives (topic focus, queue override, status review)
 - [ ] YouTube upload with private→public privacy flow + AI disclosure label
@@ -104,4 +107,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-23 after initialization*
+*Last updated: 2026-03-24 after Phase 1 completion*
