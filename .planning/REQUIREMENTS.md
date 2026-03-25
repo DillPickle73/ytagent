@@ -14,15 +14,15 @@ Requirements for Milestone 1 (local pipeline: research → script → production
 - [x] **INFRA-03**: SQLite database initializes with videos, structure_log, metrics, and topic_history tables
 - [x] **INFRA-04**: Pipeline state machine tracks video through QUEUED → SCRIPTED → PRODUCED → THUMBNAILED → SEO_DONE → PENDING_APPROVAL states
 - [x] **INFRA-05**: Failed states (FAILED_{STAGE}) capture error details and support retry (up to 2 times)
-- [ ] **INFRA-06**: BaseAgent class calls Claude API via Anthropic SDK with configurable model, system prompt, max_tokens, and tools
-- [ ] **INFRA-07**: BaseAgent implements automatic retry with exponential backoff (2s → 4s → 8s) on transient errors
-- [ ] **INFRA-08**: Every API call is logged to data/logs/{agent_name}.log with timestamp, tokens used, and cost estimate
-- [ ] **INFRA-09**: API cost tracking appends to data/api_costs.json after each Claude call
+- [x] **INFRA-06**: BaseAgent class calls Claude API via Anthropic SDK with configurable model, system prompt, max_tokens, and tools
+- [x] **INFRA-07**: BaseAgent implements automatic retry with exponential backoff (2s → 4s → 8s) on transient errors
+- [x] **INFRA-08**: Every API call is logged to data/logs/{agent_name}.log with timestamp, tokens used, and cost estimate
+- [x] **INFRA-09**: API cost tracking appends to data/api_costs.json after each Claude call
 - [x] **INFRA-10**: YouTube API quota tracker exposes can_afford(), spend(), get_remaining() with daily reset at midnight PT
-- [ ] **INFRA-11**: Orchestrator skeleton processes one video at a time through the pipeline, pausing at PENDING_APPROVAL
+- [x] **INFRA-11**: Orchestrator skeleton processes one video at a time through the pipeline, pausing at PENDING_APPROVAL
 - [x] **INFRA-12**: Project directory structure matches spec (agents/, tools/, data/, tests/)
 - [x] **INFRA-13**: All DB tables include channel_id column for multi-channel isolation
-- [ ] **INFRA-14**: All agents accept channel_id parameter and operate within that channel's context
+- [x] **INFRA-14**: All agents accept channel_id parameter and operate within that channel's context
 - [x] **INFRA-15**: File storage namespaced by channel (data/{channel_id}/scripts/, renders/, thumbnails/, metadata/, logs/)
 - [x] **INFRA-16**: Single-channel default behavior when only one channel configured; scales to multiple without refactoring
 
@@ -142,15 +142,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-03 | Phase 1 | Complete |
 | INFRA-04 | Phase 1 | Complete |
 | INFRA-05 | Phase 1 | Complete |
-| INFRA-06 | Phase 1 | Pending |
-| INFRA-07 | Phase 1 | Pending |
-| INFRA-08 | Phase 1 | Pending |
-| INFRA-09 | Phase 1 | Pending |
+| INFRA-06 | Phase 1 | Complete |
+| INFRA-07 | Phase 1 | Complete |
+| INFRA-08 | Phase 1 | Complete |
+| INFRA-09 | Phase 1 | Complete |
 | INFRA-10 | Phase 1 | Complete |
-| INFRA-11 | Phase 1 | Pending |
+| INFRA-11 | Phase 1 | Complete |
 | INFRA-12 | Phase 1 | Complete |
 | INFRA-13 | Phase 1 | Complete |
-| INFRA-14 | Phase 1 | Pending |
+| INFRA-14 | Phase 1 | Complete |
 | INFRA-15 | Phase 1 | Complete |
 | INFRA-16 | Phase 1 | Complete |
 | RSCH-01 | Phase 2 | Pending |

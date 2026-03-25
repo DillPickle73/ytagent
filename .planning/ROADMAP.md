@@ -12,7 +12,7 @@ YTAgent delivers an autonomous YouTube Shorts production pipeline in 6 phases, p
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Infrastructure & Foundation** - Config, database, base agent, state machine, multi-channel architecture, project scaffolding
+- [x] **Phase 1: Infrastructure & Foundation** - Config, database, base agent, state machine, multi-channel architecture, project scaffolding (completed 2026-03-25)
 - [ ] **Phase 2: Research Agent** - Competitor scraping, trend analysis, topic scoring, and ranked queue generation
 - [ ] **Phase 3: Script Agent** - Script generation with structural diversity enforcement, hook variation, and narrative arcs
 - [ ] **Phase 4: Audio & Video Production** - Kokoro TTS voiceover, Whisper captioning, MoviePy video assembly in $0 fallback mode
@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 Plans:
 - [x] 01-01-PLAN.md — Package scaffold, config system, startup checks, and channel-namespaced file storage
 - [x] 01-02-PLAN.md — SQLite schema, pipeline state machine, and YouTube quota tracker
-- [ ] 01-03-PLAN.md — BaseAgent with mock/retry/logging, orchestrator skeleton, and entry point wiring
+- [x] 01-03-PLAN.md — BaseAgent with mock/retry/logging, orchestrator skeleton, and entry point wiring
 
 ### Phase 2: Research Agent
 **Goal**: The system can analyze competitors and trends to produce a ranked queue of documentary topics worth making videos about
@@ -123,7 +123,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Infrastructure & Foundation | 2/3 | In Progress|  |
+| 1. Infrastructure & Foundation | 3/3 | Complete   | 2026-03-25 |
 | 2. Research Agent | 0/2 | Not started | - |
 | 3. Script Agent | 0/2 | Not started | - |
 | 4. Audio & Video Production | 0/3 | Not started | - |
