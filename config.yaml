@@ -1,0 +1,22 @@
+pipeline:
+  max_retries: 2
+  backoff_base_seconds: 2.0
+  upload_cadence_per_week: 4
+
+agents:
+  script_model: "claude-opus-4-5"
+  default_model: "claude-sonnet-4-5"
+  max_tokens: 4096
+
+video:
+  width: 1080
+  height: 1920
+  max_duration_seconds: 60
+  max_narration_words: 145
+
+quota:
+  daily_limit: 10000
+  upload_cost: 1600
+
+approval:
+  port: 5000

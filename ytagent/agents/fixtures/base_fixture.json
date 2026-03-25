@@ -1,0 +1,7 @@
+{
+  "content": "This is a mock response from the base agent fixture.",
+  "usage": {
+    "input_tokens": 100,
+    "output_tokens": 50
+  }
+}
