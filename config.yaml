@@ -20,3 +20,21 @@ quota:
 
 approval:
   port: 5000
+
+competitors:
+  channels:
+    - "https://www.youtube.com/@ExampleChannel/videos"
+    # Add 5-15 competitor channel URLs here
+
+research:
+  time_window_days: 30
+  top_n: 10
+  cpm_keywords:
+    - finance
+    - investing
+    - AI
+    - technology
+    - business
+  dedup_window_days: 90
+  dedup_overlap_threshold: 0.60
+  pytrends_timeout_s: 10
