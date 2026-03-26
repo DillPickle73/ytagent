@@ -62,11 +62,12 @@ Plans:
   2. Hook style and narrative structure are logged to the structure_log table, and the agent enforces a different combination from the last 5 videos
   3. Script output includes B-roll direction notes for each line and is saved as structured JSON to data/{channel_id}/scripts/{topic_slug}.json
   4. Scripts that start with definitions, reuse recent hook styles, or lack narrative tension are automatically rejected and regenerated
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 03-01: TBD
-- [ ] 03-02: TBD
+- [ ] 03-01-PLAN.md — ScriptAgent class with tool_use generation, validation rules, diversity enforcement, and mock fixture
+- [ ] 03-02-PLAN.md — Unit tests for all SCRP-* requirements (15 test functions)
+- [ ] 03-03-PLAN.md — Wire ScriptAgent into Orchestrator at QUEUED->SCRIPTED stage + integration tests
 
 ### Phase 4: Audio & Video Production
 **Goal**: A script goes in, a complete 50-60 second rendered video comes out -- with voiceover, captions, branded intro/outro, and visual variety -- all at $0 using MoviePy fallback mode
@@ -126,7 +127,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 |-------|----------------|--------|-----------|
 | 1. Infrastructure & Foundation | 3/3 | Complete   | 2026-03-25 |
 | 2. Research Agent | 2/3 | In Progress|  |
-| 3. Script Agent | 0/2 | Not started | - |
+| 3. Script Agent | 0/3 | Not started | - |
 | 4. Audio & Video Production | 0/3 | Not started | - |
 | 5. SEO & Thumbnails | 0/2 | Not started | - |
 | 6. Approval Gate | 0/2 | Not started | - |
