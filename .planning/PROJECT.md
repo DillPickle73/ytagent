@@ -16,6 +16,7 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 - [x] SQLite state machine tracking video pipeline stages — *Validated in Phase 1*
 - [x] YouTube API quota tracker with daily limit enforcement — *Validated in Phase 1*
 - [x] Claude API integration via Anthropic SDK (mock-aware, with retry) — *Validated in Phase 1*
+- [x] Script generation with structural diversity enforcement (hook styles, narrative arcs, combo dedup, tension validation) — *Validated in Phase 3: Script Agent*
 
 ### Active
 
@@ -23,7 +24,7 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 - [x] Multi-channel architecture *(see Validated)*
 - [x] Claude API integration *(see Validated)*
 - [x] Topic research using yt-dlp competitor scraping + pytrends with fallback chain — *Validated in Phase 2: Research Agent*
-- [ ] Script generation with structural diversity enforcement (hook styles, narrative arcs, visual approaches)
+- [x] Script generation with structural diversity enforcement *(see Validated)*
 - [ ] Kokoro TTS local voiceover generation (zero cost)
 - [ ] MoviePy video assembly with captions (Whisper), text overlays, branded intro/outro
 - [ ] MoviePy-only fallback production mode ($0 operation when USE_AI_VIDEO=False)
@@ -63,7 +64,7 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 
 **Architecture:** Each agent is a Python class in `agents/` calling Claude API directly via Anthropic SDK. Orchestrator coordinates via SQLite-backed state machine. Config via `config.yaml`, secrets via `.env`. Multi-channel architecture: all agents accept `channel_id`, DB tables scoped by channel, file storage namespaced under `data/{channel_id}/`. Single-channel is the default, but the system scales to multiple channels without refactoring.
 
-**Milestone 1 scope:** Phases 1-3 only (research → script → production → SEO → thumbnail → local approval UI). No YouTube upload, no analytics, no AI video generation. Full local pipeline testable at $0.
+**Milestone 1 scope:** Phases 1-6 (research → script → production → SEO → thumbnail → local approval UI). No YouTube upload, no analytics, no AI video generation. Full local pipeline testable at $0. Phases 1-3 complete — script generation pipeline functional.
 
 ## Constraints
 
@@ -107,4 +108,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-25 after Phase 2 completion*
+*Last updated: 2026-03-27 after Phase 3 completion*
