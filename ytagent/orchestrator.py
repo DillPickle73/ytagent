@@ -1,8 +1,9 @@
 import sqlite3
 from loguru import logger
 from ytagent.agents.research import ResearchAgent
+from ytagent.agents.script import ScriptAgent
 from ytagent.config.models import AppConfig
-from ytagent.db.state_machine import PipelineState, advance_state, create_video, TRANSITIONS
+from ytagent.db.state_machine import PipelineState, advance_state, create_video, TRANSITIONS, FAILED_STATES
 
 # Maps each state to the next success state and the agent that handles it.
 # None as agent_name means auto-advance (no agent work required).
@@ -57,14 +58,31 @@ class Orchestrator:
 
             try:
                 if agent_name:
-                    # In Phase 1, agents are stubs — just advance the state.
-                    # Real agents will be wired in Phases 2-5.
-                    logger.info(
-                        f"[orchestrator] Agent '{agent_name}' would run here (stub)"
-                    )
+                    ch = self.conn.execute(
+                        "SELECT channel_id FROM videos WHERE id=?", (video_id,)
+                    ).fetchone()["channel_id"]
+                    if agent_name == "script":
+                        agent = ScriptAgent(conn=self.conn, config=self.config, channel_id=ch)
+                        agent.generate(video_id=video_id)
+                    else:
+                        logger.info(
+                            f"[orchestrator] Agent '{agent_name}' would run here (stub)"
+                        )
                 advance_state(self.conn, video_id, to_state)
             except Exception as e:
                 fail_state = STAGE_FAIL_MAP.get(from_state)
+                # Guard: agent may have already advanced to FAILED state internally
+                current_after = PipelineState(
+                    self.conn.execute(
+                        "SELECT state FROM videos WHERE id=?", (video_id,)
+                    ).fetchone()["state"]
+                )
+                if current_after in FAILED_STATES:
+                    logger.warning(
+                        f"[orchestrator] Video {video_id} already in "
+                        f"{current_after.value}, skipping redundant fail transition"
+                    )
+                    return current_after
                 if fail_state and row["retry_count"] < self.max_retries:
                     logger.warning(
                         f"[orchestrator] Video {video_id} failed at "
