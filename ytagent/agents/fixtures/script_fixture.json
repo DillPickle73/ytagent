@@ -1,0 +1,37 @@
+{
+  "topic_slug": "hidden-cost-of-ai-training",
+  "topic_title": "The Hidden Cost of AI Training",
+  "trend_score": 0.87,
+  "source": "pytrends",
+  "hook_style": "shocking_stat",
+  "narrative_arc": "mystery_reveal",
+  "word_count": 50,
+  "cta_text": "Follow for more AI disruption stories",
+  "lines": [
+    {
+      "narration": "90% of AI companies hide their dirtiest secret.",
+      "b_roll": "Data center exterior, wide establishing shot",
+      "section": "hook"
+    },
+    {
+      "narration": "It costs billions just to train one model. And the price keeps climbing every year.",
+      "b_roll": "Server racks with blinking lights, slow dolly push",
+      "section": "setup"
+    },
+    {
+      "narration": "But that is not even the shocking part.",
+      "b_roll": "Dollar bills burning animation, dramatic lighting",
+      "section": "conflict"
+    },
+    {
+      "narration": "The real cost is water. 700,000 liters per conversation with an AI chatbot.",
+      "b_roll": "Drought-cracked earth time-lapse, reservoir aerial",
+      "section": "resolution"
+    },
+    {
+      "narration": "Follow for more AI disruption stories.",
+      "b_roll": "Channel logo fade in, subscribe animation",
+      "section": "cta"
+    }
+  ]
+}
