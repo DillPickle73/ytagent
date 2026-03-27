@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Ready to execute
-stopped_at: Completed 03-script-agent-01-PLAN.md
-last_updated: "2026-03-27T00:33:10.584Z"
+status: Phase complete — ready for verification
+stopped_at: Completed 03-script-agent-03-PLAN.md
+last_updated: "2026-03-27T00:38:37.568Z"
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 9
-  completed_plans: 7
+  completed_plans: 9
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-23)
 ## Current Position
 
 Phase: 03 (script-agent) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 
 ## Performance Metrics
 
@@ -53,6 +53,8 @@ Plan: 2 of 3
 | Phase 02-research-agent P02 | 5 | 2 tasks | 2 files |
 | Phase 02-research-agent P03 | 4 | 2 tasks | 2 files |
 | Phase 03-script-agent P01 | 171 | 2 tasks | 2 files |
+| Phase 03-script-agent P02 | 5 | 1 tasks | 1 files |
+| Phase 03-script-agent P03 | 5 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -79,6 +81,11 @@ Recent decisions affecting current work:
 - [Phase 02-research-agent]: fetch_trends logs timestamp on failure per RSCH-06 requirement
 - [Phase 02-research-agent]: run_research() is a pre-pipeline method, not a PIPELINE_STAGES entry: research feeds topics into pipeline, does not process individual videos
 - [Phase 03-script-agent]: word_count in fixture corrected to 50 (actual computed value) vs 62 stated in plan — plan had manual miscounting error
+- [Phase 03-script-agent]: test_word_count_rejected uses shocking prefix on long narration to pass no_tension check before reaching word_count_exceeded rule
+- [Phase 03-script-agent]: test_get_recent_combos uses explicit ISO ts values in INSERT for deterministic ORDER BY ts DESC
+- [Phase 03-script-agent]: Existing orchestrator tests monkeypatched ScriptAgent.generate — they test pipeline flow, not script content
+- [Phase 03-script-agent]: FAILED_STATES guard in orchestrator except block prevents double advance_state when agent already set FAILED state internally
+- [Phase 03-script-agent]: Agent dispatch pattern: query channel_id from DB, instantiate agent, call method — apply to each new agent in Phases 4-5
 
 ### Pending Todos
 
@@ -92,6 +99,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-27T00:33:10.580Z
-Stopped at: Completed 03-script-agent-01-PLAN.md
+Last session: 2026-03-27T00:38:37.564Z
+Stopped at: Completed 03-script-agent-03-PLAN.md
 Resume file: None

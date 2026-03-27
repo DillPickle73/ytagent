@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Infrastructure & Foundation** - Config, database, base agent, state machine, multi-channel architecture, project scaffolding (completed 2026-03-25)
 - [ ] **Phase 2: Research Agent** - Competitor scraping, trend analysis, topic scoring, and ranked queue generation
-- [ ] **Phase 3: Script Agent** - Script generation with structural diversity enforcement, hook variation, and narrative arcs
+- [x] **Phase 3: Script Agent** - Script generation with structural diversity enforcement, hook variation, and narrative arcs (completed 2026-03-27)
 - [ ] **Phase 4: Audio & Video Production** - Kokoro TTS voiceover, Whisper captioning, MoviePy video assembly in $0 fallback mode
 - [ ] **Phase 5: SEO & Thumbnails** - SEO metadata generation and FLUX.1 thumbnail creation with Pillow post-processing
 - [ ] **Phase 6: Approval Gate** - Flask-based review UI with approve/reject/discard workflow and user feedback ratings
@@ -66,8 +66,8 @@ Plans:
 
 Plans:
 - [x] 03-01-PLAN.md — ScriptAgent class with tool_use generation, validation rules, diversity enforcement, and mock fixture
-- [ ] 03-02-PLAN.md — Unit tests for all SCRP-* requirements (15 test functions)
-- [ ] 03-03-PLAN.md — Wire ScriptAgent into Orchestrator at QUEUED->SCRIPTED stage + integration tests
+- [x] 03-02-PLAN.md — Unit tests for all SCRP-* requirements (15 test functions)
+- [x] 03-03-PLAN.md — Wire ScriptAgent into Orchestrator at QUEUED->SCRIPTED stage + integration tests
 
 ### Phase 4: Audio & Video Production
 **Goal**: A script goes in, a complete 50-60 second rendered video comes out -- with voiceover, captions, branded intro/outro, and visual variety -- all at $0 using MoviePy fallback mode
@@ -127,7 +127,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 |-------|----------------|--------|-----------|
 | 1. Infrastructure & Foundation | 3/3 | Complete   | 2026-03-25 |
 | 2. Research Agent | 2/3 | In Progress|  |
-| 3. Script Agent | 1/3 | In Progress|  |
+| 3. Script Agent | 3/3 | Complete   | 2026-03-27 |
 | 4. Audio & Video Production | 0/3 | Not started | - |
 | 5. SEO & Thumbnails | 0/2 | Not started | - |
 | 6. Approval Gate | 0/2 | Not started | - |
