@@ -37,14 +37,14 @@ Requirements for Milestone 1 (local pipeline: research → script → production
 
 ### Script
 
-- [ ] **SCRP-01**: Script agent takes #1 topic from queue and writes a ≤60s Short script (≤145 words narration)
-- [ ] **SCRP-02**: Scripts include a 3-5 second pattern-interrupt hook (rotating among 5 styles: shocking stat, question, bold claim, mini-story, controversy)
-- [ ] **SCRP-03**: Scripts follow a 3-act narrative arc (setup → conflict → resolution) with editorial stance
-- [ ] **SCRP-04**: Scripts include strong CTA in final 5 seconds
-- [ ] **SCRP-05**: Script agent queries last 5 videos' structures from DB and enforces a different combination
-- [ ] **SCRP-06**: Hook style and narrative structure are logged to structure_log table for diversity tracking
-- [ ] **SCRP-07**: Script output includes B-roll direction notes for each line, saved to data/scripts/{topic_slug}.json
-- [ ] **SCRP-08**: Script agent rejects scripts that start with definitions, reuse recent hook styles, or lack narrative tension
+- [x] **SCRP-01**: Script agent takes #1 topic from queue and writes a ≤60s Short script (≤145 words narration)
+- [x] **SCRP-02**: Scripts include a 3-5 second pattern-interrupt hook (rotating among 5 styles: shocking stat, question, bold claim, mini-story, controversy)
+- [x] **SCRP-03**: Scripts follow a 3-act narrative arc (setup → conflict → resolution) with editorial stance
+- [x] **SCRP-04**: Scripts include strong CTA in final 5 seconds
+- [x] **SCRP-05**: Script agent queries last 5 videos' structures from DB and enforces a different combination
+- [x] **SCRP-06**: Hook style and narrative structure are logged to structure_log table for diversity tracking
+- [x] **SCRP-07**: Script output includes B-roll direction notes for each line, saved to data/scripts/{topic_slug}.json
+- [x] **SCRP-08**: Script agent rejects scripts that start with definitions, reuse recent hook styles, or lack narrative tension
 
 ### Audio
 
@@ -159,14 +159,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RSCH-04 | Phase 2 | Complete |
 | RSCH-05 | Phase 2 | Complete |
 | RSCH-06 | Phase 2 | Complete |
-| SCRP-01 | Phase 3 | Pending |
-| SCRP-02 | Phase 3 | Pending |
-| SCRP-03 | Phase 3 | Pending |
-| SCRP-04 | Phase 3 | Pending |
-| SCRP-05 | Phase 3 | Pending |
-| SCRP-06 | Phase 3 | Pending |
-| SCRP-07 | Phase 3 | Pending |
-| SCRP-08 | Phase 3 | Pending |
+| SCRP-01 | Phase 3 | Complete |
+| SCRP-02 | Phase 3 | Complete |
+| SCRP-03 | Phase 3 | Complete |
+| SCRP-04 | Phase 3 | Complete |
+| SCRP-05 | Phase 3 | Complete |
+| SCRP-06 | Phase 3 | Complete |
+| SCRP-07 | Phase 3 | Complete |
+| SCRP-08 | Phase 3 | Complete |
 | AUDO-01 | Phase 4 | Pending |
 | AUDO-02 | Phase 4 | Pending |
 | AUDO-03 | Phase 4 | Pending |

@@ -65,7 +65,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — ScriptAgent class with tool_use generation, validation rules, diversity enforcement, and mock fixture
+- [x] 03-01-PLAN.md — ScriptAgent class with tool_use generation, validation rules, diversity enforcement, and mock fixture
 - [ ] 03-02-PLAN.md — Unit tests for all SCRP-* requirements (15 test functions)
 - [ ] 03-03-PLAN.md — Wire ScriptAgent into Orchestrator at QUEUED->SCRIPTED stage + integration tests
 
@@ -127,7 +127,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 |-------|----------------|--------|-----------|
 | 1. Infrastructure & Foundation | 3/3 | Complete   | 2026-03-25 |
 | 2. Research Agent | 2/3 | In Progress|  |
-| 3. Script Agent | 0/3 | Not started | - |
+| 3. Script Agent | 1/3 | In Progress|  |
 | 4. Audio & Video Production | 0/3 | Not started | - |
 | 5. SEO & Thumbnails | 0/2 | Not started | - |
 | 6. Approval Gate | 0/2 | Not started | - |
