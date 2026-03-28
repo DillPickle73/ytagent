@@ -19,7 +19,7 @@ created: 2026-03-27
 |----------|-------|
 | **Framework** | pytest 9.0.2 |
 | **Config file** | `pytest.ini` (testpaths=tests, pythonpath=.) |
-| **Quick run command** | `python -m pytest tests/agents/test_production.py -x -q` |
+| **Quick run command** | `python -m pytest tests/test_production.py -x -q` |
 | **Full suite command** | `python -m pytest tests/ -q` |
 | **Estimated runtime** | ~15 seconds (mock-heavy, no real TTS/Whisper/MoviePy in unit tests) |
 
@@ -27,7 +27,7 @@ created: 2026-03-27
 
 ## Sampling Rate
 
-- **After every task commit:** Run `python -m pytest tests/agents/test_production.py -x -q`
+- **After every task commit:** Run `python -m pytest tests/test_production.py -x -q`
 - **After every plan wave:** Run `python -m pytest tests/ -q`
 - **Before `/gsd:verify-work`:** Full suite must be green
 - **Max feedback latency:** 15 seconds
@@ -38,17 +38,17 @@ created: 2026-03-27
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 04-01-01 | 01 | 1 | AUDO-01 | unit (mock) | `pytest tests/agents/test_production.py::test_tts_generates_wav -x` | No — Wave 0 | ⬜ pending |
-| 04-01-02 | 01 | 1 | AUDO-02 | unit (mock) | `pytest tests/agents/test_production.py::test_whisper_word_timings -x` | No — Wave 0 | ⬜ pending |
-| 04-01-03 | 01 | 1 | AUDO-03 | unit | `pytest tests/agents/test_production.py::test_audio_validation -x` | No — Wave 0 | ⬜ pending |
-| 04-02-01 | 02 | 1 | VIDP-01 | unit (fixture) | `pytest tests/agents/test_production.py::test_video_dimensions -x` | No — Wave 0 | ⬜ pending |
-| 04-02-02 | 02 | 1 | VIDP-02 | unit | `pytest tests/agents/test_production.py::test_caption_clips -x` | No — Wave 0 | ⬜ pending |
-| 04-02-03 | 02 | 1 | VIDP-03 | unit | `pytest tests/agents/test_production.py::test_intro_sfx_and_cta -x` | No — Wave 0 | ⬜ pending |
-| 04-02-04 | 02 | 1 | VIDP-04 | unit | `pytest tests/agents/test_production.py::test_visual_templates -x` | No — Wave 0 | ⬜ pending |
-| 04-02-05 | 02 | 1 | VIDP-05 | unit (mock) | `pytest tests/agents/test_production.py::test_flux_fallback -x` | No — Wave 0 | ⬜ pending |
-| 04-02-06 | 02 | 1 | VIDP-06 | unit | `pytest tests/agents/test_production.py::test_template_variety -x` | No — Wave 0 | ⬜ pending |
-| 04-02-07 | 02 | 1 | VIDP-07 | unit | `pytest tests/agents/test_production.py::test_video_validation -x` | No — Wave 0 | ⬜ pending |
-| 04-02-08 | 02 | 1 | VIDP-08 | unit | `pytest tests/agents/test_production.py::test_output_path -x` | No — Wave 0 | ⬜ pending |
+| 04-01-01 | 01 | 1 | AUDO-01 | unit (mock) | `pytest tests/test_production.py::test_tts_generates_wav -x` | No — Wave 0 | ⬜ pending |
+| 04-01-02 | 01 | 1 | AUDO-02 | unit (mock) | `pytest tests/test_production.py::test_whisper_word_timings -x` | No — Wave 0 | ⬜ pending |
+| 04-01-03 | 01 | 1 | AUDO-03 | unit | `pytest tests/test_production.py::test_audio_validation -x` | No — Wave 0 | ⬜ pending |
+| 04-02-01 | 02 | 1 | VIDP-01 | unit (fixture) | `pytest tests/test_production.py::test_video_dimensions -x` | No — Wave 0 | ⬜ pending |
+| 04-02-02 | 02 | 1 | VIDP-02 | unit | `pytest tests/test_production.py::test_caption_clips -x` | No — Wave 0 | ⬜ pending |
+| 04-02-03 | 02 | 1 | VIDP-03 | unit | `pytest tests/test_production.py::test_intro_sfx_and_cta -x` | No — Wave 0 | ⬜ pending |
+| 04-02-04 | 02 | 1 | VIDP-04 | unit | `pytest tests/test_production.py::test_visual_templates -x` | No — Wave 0 | ⬜ pending |
+| 04-02-05 | 02 | 1 | VIDP-05 | unit (mock) | `pytest tests/test_production.py::test_flux_fallback -x` | No — Wave 0 | ⬜ pending |
+| 04-02-06 | 02 | 1 | VIDP-06 | unit | `pytest tests/test_production.py::test_template_variety -x` | No — Wave 0 | ⬜ pending |
+| 04-02-07 | 02 | 1 | VIDP-07 | unit | `pytest tests/test_production.py::test_video_validation -x` | No — Wave 0 | ⬜ pending |
+| 04-02-08 | 02 | 1 | VIDP-08 | unit | `pytest tests/test_production.py::test_output_path -x` | No — Wave 0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -56,7 +56,7 @@ created: 2026-03-27
 
 ## Wave 0 Requirements
 
-- [ ] `tests/agents/test_production.py` — stubs for all AUDO-* and VIDP-* requirements (new file)
+- [ ] `tests/test_production.py` — stubs for all AUDO-* and VIDP-* requirements (new file)
 - [ ] `ytagent/agents/fixtures/production_audio.wav` — 1-second silent WAV for mock TTS
 - [ ] `ytagent/agents/fixtures/production_fixture.json` — mock produce() return value
 - [ ] `ytagent/assets/intro_sfx.wav` — default brand SFX (royalty-free placeholder)
