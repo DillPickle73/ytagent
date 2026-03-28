@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 2: Research Agent** - Competitor scraping, trend analysis, topic scoring, and ranked queue generation
 - [x] **Phase 3: Script Agent** - Script generation with structural diversity enforcement, hook variation, and narrative arcs (completed 2026-03-27)
 - [x] **Phase 4: Audio & Video Production** - Kokoro TTS voiceover, Whisper captioning, MoviePy video assembly in $0 fallback mode (completed 2026-03-28)
-- [ ] **Phase 5: SEO & Thumbnails** - SEO metadata generation and FLUX.1 thumbnail creation with Pillow post-processing
+- [x] **Phase 5: SEO & Thumbnails** - SEO metadata generation and FLUX.1 thumbnail creation with Pillow post-processing (completed 2026-03-28)
 - [ ] **Phase 6: Approval Gate** - Flask-based review UI with approve/reject/discard workflow and user feedback ratings
 
 ## Phase Details
@@ -99,7 +99,7 @@ Plans:
 
 Plans:
 - [x] 05-01-PLAN.md — State machine refactor (remove THUMBNAILED), SeoThumbnailAgent implementation with fixture, orchestrator wiring
-- [ ] 05-02-PLAN.md — Unit tests for all SEO/THMB requirements + full suite verification
+- [x] 05-02-PLAN.md — Unit tests for all SEO/THMB requirements + full suite verification
 
 ### Phase 6: Approval Gate
 **Goal**: The user can review every aspect of a produced video in the browser and approve, reject with feedback, or discard it -- with quality ratings that feed back into future content generation
@@ -129,5 +129,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 2. Research Agent | 2/3 | In Progress|  |
 | 3. Script Agent | 3/3 | Complete   | 2026-03-27 |
 | 4. Audio & Video Production | 3/3 | Complete   | 2026-03-28 |
-| 5. SEO & Thumbnails | 1/2 | In Progress|  |
+| 5. SEO & Thumbnails | 2/2 | Complete   | 2026-03-28 |
 | 6. Approval Gate | 0/2 | Not started | - |
