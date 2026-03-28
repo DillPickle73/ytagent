@@ -281,8 +281,8 @@ def test_config_defaults(config):
     assert config.production.speed == 1.1, (
         f"D-03: speed must be 1.1, got {config.production.speed}"
     )
-    assert config.production.caption_y_position == 0.65, (
-        f"D-07: caption_y_position must be 0.65, got {config.production.caption_y_position}"
+    assert config.production.caption_y_position == 0.58, (
+        f"D-07: caption_y_position must be 0.58, got {config.production.caption_y_position}"
     )
     assert config.production.sfx_path == "ytagent/assets/intro_sfx.wav", (
         f"D-15: sfx_path must be 'ytagent/assets/intro_sfx.wav', got {config.production.sfx_path!r}"
