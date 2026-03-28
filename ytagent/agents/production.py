@@ -454,6 +454,184 @@ class ProductionAgent(BaseAgent):
         }
 
     # ------------------------------------------------------------------
+    # Main produce() entry point (Plan 02, VIDP-01, VIDP-07, VIDP-08)
+    # ------------------------------------------------------------------
+
+    def produce(self, video_id: int) -> dict:
+        """Orchestrate full audio-to-video pipeline for a given video_id (VIDP-01, VIDP-07, VIDP-08).
+
+        Reads script JSON, generates TTS audio, Whisper captions, scene visuals,
+        assembles them into a 1080x1920 MP4 with karaoke captions, SFX intro, and
+        CTA outro. Validates output and exports to the renders directory.
+
+        Mock mode: returns fixture data without calling moviepy/kokoro/whisper.
+
+        Args:
+            video_id: DB videos.id for the video to produce.
+
+        Returns:
+            dict with keys: audio_path, audio_duration, caption_count, video_path,
+                           video_duration, template_type, mock.
+
+        Raises:
+            FileNotFoundError: If the script JSON file does not exist.
+        """
+        import json
+        import shutil as _shutil
+        from collections import Counter
+
+        from ytagent.tools.filesystem import ensure_channel_dirs
+
+        # Step 0: Load script JSON
+        row = self.conn.execute(
+            "SELECT topic_slug, channel_id FROM videos WHERE id=?", (video_id,)
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"No video found with id={video_id}")
+        topic_slug = row["topic_slug"]
+        channel_id_from_db = row["channel_id"]
+
+        script_path = Path("data") / channel_id_from_db / "scripts" / f"{topic_slug}.json"
+        if not script_path.exists():
+            raise FileNotFoundError(f"Script not found: {script_path}")
+
+        with script_path.open() as f:
+            script = json.load(f)
+
+        lines = script["lines"]
+        cta_text = script.get("cta_text", "Follow for more")
+
+        # Step 1: Mock mode early return
+        if self._mock:
+            fixture_path = Path(__file__).parent / "fixtures" / "production_fixture.json"
+            with fixture_path.open() as f:
+                fixture = json.load(f)
+
+            # Resolve template placeholders
+            fixture["audio_path"] = fixture["audio_path"].format(
+                channel_id=channel_id_from_db, topic_slug=topic_slug
+            )
+            fixture["video_path"] = fixture["video_path"].format(
+                channel_id=channel_id_from_db, topic_slug=topic_slug
+            )
+
+            dirs = ensure_channel_dirs(channel_id_from_db)
+            audio_dest = dirs["audio"] / f"{topic_slug}_narration.wav"
+            fixture_wav = Path(__file__).parent / "fixtures" / "production_audio.wav"
+            _shutil.copy2(str(fixture_wav), str(audio_dest))
+
+            logger.info(f"[production] Mock mode: returning fixture for {topic_slug}")
+            return fixture
+
+        # Step 2: Generate audio (AUDO-01, AUDO-03)
+        narration_text = " ".join(line["narration"] for line in lines)
+        dirs = ensure_channel_dirs(channel_id_from_db)
+        audio_path = dirs["audio"] / f"{topic_slug}_narration.wav"
+        audio_info = self.generate_audio(narration_text, audio_path)
+
+        # Step 3: Generate captions (AUDO-02)
+        word_timings = self.generate_captions(audio_path)
+
+        # Step 4: Generate scene visuals (VIDP-04, VIDP-05)
+        scene_dir = dirs["renders"] / f"{topic_slug}_scenes"
+        scene_dir.mkdir(parents=True, exist_ok=True)
+        scene_duration = audio_info["duration"] / len(lines)
+
+        scene_visuals = []
+        for i, line in enumerate(lines):
+            sv = self.make_scene_visual(
+                line["b_roll"],
+                scene_duration,
+                i,
+                video_id,
+                scene_dir,
+            )
+            scene_visuals.append(sv)
+
+        # Step 5: Assemble video (VIDP-01)
+        from moviepy import CompositeVideoClip, concatenate_videoclips
+
+        scene_clips = [self._make_scene_moviepy_clip(sv) for sv in scene_visuals]
+        video_base = concatenate_videoclips(scene_clips, method="compose")
+
+        # Step 6: Add audio (D-12)
+        mixed_audio = self._mix_audio(audio_path, Path(self.config.production.sfx_path))
+        video_with_audio = video_base.with_audio(mixed_audio)
+
+        # Step 7: Add captions (VIDP-02)
+        caption_clips = self._make_caption_clips(word_timings)
+
+        # Step 8: Add CTA overlay (VIDP-03, D-14)
+        cta_clip = self._make_cta_overlay(cta_text, audio_info["duration"])
+
+        # Step 9: Composite final video
+        final = CompositeVideoClip(
+            [video_with_audio] + caption_clips + [cta_clip],
+            size=(1080, 1920),
+        )
+
+        # Step 10: Export (VIDP-08)
+        output_path = dirs["renders"] / f"{topic_slug}.mp4"
+        final.write_videofile(
+            str(output_path),
+            fps=30,
+            codec="libx264",
+            audio_codec="aac",
+            preset="ultrafast",
+            logger=None,
+        )
+        final.close()
+
+        # Step 11: Validate output (VIDP-07)
+        assert output_path.stat().st_size > 100_000, (
+            f"Output video too small: {output_path.stat().st_size} bytes"
+        )
+
+        import json as json_mod
+        import subprocess
+
+        probe = subprocess.run(
+            [
+                "ffprobe",
+                "-v", "quiet",
+                "-print_format", "json",
+                "-show_streams",
+                "-show_format",
+                str(output_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        data = json_mod.loads(probe.stdout)
+        duration = float(data["format"]["duration"])
+        assert 50.0 <= duration <= 62.0, (
+            f"Video duration {duration:.1f}s outside 50-62s range"
+        )
+        has_audio = any(s["codec_type"] == "audio" for s in data.get("streams", []))
+        assert has_audio, "No audio track in output video"
+
+        # Step 12: Log template type (VIDP-06)
+        template_counts = Counter(sv["template_type"] for sv in scene_visuals)
+        dominant_template = template_counts.most_common(1)[0][0]
+        self._log_template_type(video_id, dominant_template)
+
+        # Step 13: Cleanup scene images
+        _shutil.rmtree(str(scene_dir), ignore_errors=True)
+
+        # Step 14: Return metadata
+        logger.info(f"[production] Video produced: {output_path} ({duration:.1f}s)")
+        return {
+            "audio_path": str(audio_path),
+            "audio_duration": audio_info["duration"],
+            "caption_count": len(word_timings),
+            "video_path": str(output_path),
+            "video_duration": duration,
+            "template_type": dominant_template,
+            "mock": False,
+        }
+
+    # ------------------------------------------------------------------
     # Video assembly helpers (Plan 02, VIDP-01, VIDP-02, VIDP-03)
     # ------------------------------------------------------------------
 
