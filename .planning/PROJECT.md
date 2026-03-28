@@ -20,6 +20,8 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 - [x] Kokoro TTS local voiceover generation with espeak-ng phonemizer and mock fallback — *Validated in Phase 4: Audio-Video Production*
 - [x] MoviePy video assembly with karaoke captions (Whisper), visual templates (Pillow), SFX intro, CTA outro — *Validated in Phase 4: Audio-Video Production*
 - [x] MoviePy-only fallback production mode ($0 operation when USE_AI_VIDEO=False) — *Validated in Phase 4: Audio-Video Production*
+- [x] SEO metadata generation (2 title variants, description, 15 tags, 3 hashtags) via Claude tool_use — *Validated in Phase 5: SEO & Thumbnails*
+- [x] Thumbnail generation via FLUX.1-schnell with Pillow dark-gradient fallback at 1280x720 — *Validated in Phase 5: SEO & Thumbnails*
 
 ### Active
 
@@ -31,8 +33,8 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 - [x] Kokoro TTS local voiceover generation *(see Validated)*
 - [x] MoviePy video assembly with captions *(see Validated)*
 - [x] MoviePy-only fallback production mode *(see Validated)*
-- [ ] SEO metadata generation (titles, descriptions, tags, hashtags)
-- [ ] Thumbnail generation via FLUX.1-schnell (HuggingFace free API) + Pillow post-processing
+- [x] SEO metadata generation (titles, descriptions, tags, hashtags) — *Validated in Phase 5: SEO & Thumbnails*
+- [x] Thumbnail generation via FLUX.1-schnell (HuggingFace free API) + Pillow post-processing — *Validated in Phase 5: SEO & Thumbnails*
 - [ ] Flask-based approval UI showing video, titles, description, thumbnail, approve/reject/discard
 - [ ] User feedback ratings in approval UI (hook strength, retention potential, uniqueness 1-10) stored in DB and injected into future agent context
 - [x] SQLite state machine *(see Validated)*
@@ -67,7 +69,7 @@ The system must produce content that YouTube's algorithm treats as authentic, hu
 
 **Architecture:** Each agent is a Python class in `agents/` calling Claude API directly via Anthropic SDK. Orchestrator coordinates via SQLite-backed state machine. Config via `config.yaml`, secrets via `.env`. Multi-channel architecture: all agents accept `channel_id`, DB tables scoped by channel, file storage namespaced under `data/{channel_id}/`. Single-channel is the default, but the system scales to multiple channels without refactoring.
 
-**Milestone 1 scope:** Phases 1-6 (research → script → production → SEO → thumbnail → local approval UI). No YouTube upload, no analytics, no AI video generation. Full local pipeline testable at $0. Phases 1-4 complete — full production pipeline from script to rendered MP4.
+**Milestone 1 scope:** Phases 1-6 (research → script → production → SEO → thumbnail → local approval UI). No YouTube upload, no analytics, no AI video generation. Full local pipeline testable at $0. Phases 1-5 complete — full pipeline from script to SEO-optimized content package with thumbnail.
 
 ## Constraints
 
@@ -111,4 +113,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-28 after Phase 4 completion*
+*Last updated: 2026-03-28 after Phase 5 completion*
