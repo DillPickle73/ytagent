@@ -48,18 +48,18 @@ Requirements for Milestone 1 (local pipeline: research → script → production
 
 ### Audio
 
-- [ ] **AUDO-01**: Kokoro TTS generates narration audio as WAV from script text with configurable voice
-- [ ] **AUDO-02**: Whisper auto-transcribes the generated audio for word-level caption timing
-- [ ] **AUDO-03**: Audio output is validated (file exists, >0 bytes, duration within expected range)
+- [x] **AUDO-01**: Kokoro TTS generates narration audio as WAV from script text with configurable voice
+- [x] **AUDO-02**: Whisper auto-transcribes the generated audio for word-level caption timing
+- [x] **AUDO-03**: Audio output is validated (file exists, >0 bytes, duration within expected range)
 
 ### Video Production
 
 - [ ] **VIDP-01**: MoviePy assembles final video at 1080x1920 (9:16) syncing audio to visual timeline
 - [ ] **VIDP-02**: Captions from Whisper transcript are rendered as bold, high-contrast, bottom-third text overlays
 - [ ] **VIDP-03**: Branded intro (2s) and outro with CTA (3s) are added to every video
-- [ ] **VIDP-04**: MoviePy-only fallback mode ($0) generates visuals: animated text on gradient backgrounds, Ken Burns zoom-pan on stills, data visualizations
-- [ ] **VIDP-05**: FLUX.1-schnell generates scene stills via HuggingFace free API for Ken Burns treatment in fallback mode
-- [ ] **VIDP-06**: Visual style varies per video (no two consecutive videos use same visual template)
+- [x] **VIDP-04**: MoviePy-only fallback mode ($0) generates visuals: animated text on gradient backgrounds, Ken Burns zoom-pan on stills, data visualizations
+- [x] **VIDP-05**: FLUX.1-schnell generates scene stills via HuggingFace free API for Ken Burns treatment in fallback mode
+- [x] **VIDP-06**: Visual style varies per video (no two consecutive videos use same visual template)
 - [ ] **VIDP-07**: Output video is validated: file size > 0, duration 50-60 seconds, audio track present
 - [ ] **VIDP-08**: Video exports to data/renders/{topic_slug}.mp4
 
@@ -167,15 +167,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SCRP-06 | Phase 3 | Complete |
 | SCRP-07 | Phase 3 | Complete |
 | SCRP-08 | Phase 3 | Complete |
-| AUDO-01 | Phase 4 | Pending |
-| AUDO-02 | Phase 4 | Pending |
-| AUDO-03 | Phase 4 | Pending |
+| AUDO-01 | Phase 4 | Complete |
+| AUDO-02 | Phase 4 | Complete |
+| AUDO-03 | Phase 4 | Complete |
 | VIDP-01 | Phase 4 | Pending |
 | VIDP-02 | Phase 4 | Pending |
 | VIDP-03 | Phase 4 | Pending |
-| VIDP-04 | Phase 4 | Pending |
-| VIDP-05 | Phase 4 | Pending |
-| VIDP-06 | Phase 4 | Pending |
+| VIDP-04 | Phase 4 | Complete |
+| VIDP-05 | Phase 4 | Complete |
+| VIDP-06 | Phase 4 | Complete |
 | VIDP-07 | Phase 4 | Pending |
 | VIDP-08 | Phase 4 | Pending |
 | SEO-01 | Phase 5 | Pending |

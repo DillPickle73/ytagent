@@ -82,7 +82,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 04-01-PLAN.md — Config, schema, assets, and ProductionAgent with audio pipeline + visual template system
+- [x] 04-01-PLAN.md — Config, schema, assets, and ProductionAgent with audio pipeline + visual template system
 - [ ] 04-02-PLAN.md — Video assembly: caption clips, SFX mixing, scene compositing, produce() entry point with validation and export
 - [ ] 04-03-PLAN.md — Unit tests for all AUDO/VIDP requirements + wire ProductionAgent into Orchestrator
 
@@ -128,6 +128,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 1. Infrastructure & Foundation | 3/3 | Complete   | 2026-03-25 |
 | 2. Research Agent | 2/3 | In Progress|  |
 | 3. Script Agent | 3/3 | Complete   | 2026-03-27 |
-| 4. Audio & Video Production | 0/3 | Not started | - |
+| 4. Audio & Video Production | 1/3 | In Progress|  |
 | 5. SEO & Thumbnails | 0/2 | Not started | - |
 | 6. Approval Gate | 0/2 | Not started | - |
