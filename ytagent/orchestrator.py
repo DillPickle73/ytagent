@@ -3,6 +3,7 @@ from loguru import logger
 from ytagent.agents.production import ProductionAgent
 from ytagent.agents.research import ResearchAgent
 from ytagent.agents.script import ScriptAgent
+from ytagent.agents.seo_thumbnail import SeoThumbnailAgent
 from ytagent.config.models import AppConfig
 from ytagent.db.state_machine import PipelineState, advance_state, create_video, TRANSITIONS, FAILED_STATES
 
@@ -11,8 +12,7 @@ from ytagent.db.state_machine import PipelineState, advance_state, create_video,
 PIPELINE_STAGES = [
     (PipelineState.QUEUED,      PipelineState.SCRIPTED,          "script"),
     (PipelineState.SCRIPTED,    PipelineState.PRODUCED,          "production"),
-    (PipelineState.PRODUCED,    PipelineState.THUMBNAILED,       "thumbnail"),
-    (PipelineState.THUMBNAILED, PipelineState.SEO_DONE,          "seo"),
+    (PipelineState.PRODUCED,    PipelineState.SEO_DONE,          "seo_thumbnail"),
     (PipelineState.SEO_DONE,    PipelineState.PENDING_APPROVAL,  None),   # auto-advance
 ]
 
@@ -20,8 +20,7 @@ PIPELINE_STAGES = [
 STAGE_FAIL_MAP = {
     PipelineState.QUEUED:      PipelineState.FAILED_SCRIPT,
     PipelineState.SCRIPTED:    PipelineState.FAILED_PRODUCTION,
-    PipelineState.PRODUCED:    PipelineState.FAILED_THUMBNAIL,
-    PipelineState.THUMBNAILED: PipelineState.FAILED_SEO,
+    PipelineState.PRODUCED:    PipelineState.FAILED_SEO,
 }
 
 
@@ -68,6 +67,9 @@ class Orchestrator:
                     elif agent_name == "production":
                         agent = ProductionAgent(conn=self.conn, config=self.config, channel_id=ch)
                         agent.produce(video_id=video_id)
+                    elif agent_name == "seo_thumbnail":
+                        agent = SeoThumbnailAgent(conn=self.conn, config=self.config, channel_id=ch)
+                        agent.generate_metadata(video_id=video_id)
                     else:
                         logger.info(
                             f"[orchestrator] Agent '{agent_name}' would run here (stub)"

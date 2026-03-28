@@ -8,7 +8,6 @@ def test_valid_full_chain(conn):
     for state in [
         PipelineState.SCRIPTED,
         PipelineState.PRODUCED,
-        PipelineState.THUMBNAILED,
         PipelineState.SEO_DONE,
         PipelineState.PENDING_APPROVAL,
     ]:
@@ -46,7 +45,6 @@ def test_rejected_requeues(conn):
     for s in [
         PipelineState.SCRIPTED,
         PipelineState.PRODUCED,
-        PipelineState.THUMBNAILED,
         PipelineState.SEO_DONE,
         PipelineState.PENDING_APPROVAL,
         PipelineState.REJECTED,

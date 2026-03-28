@@ -6,6 +6,7 @@ import pytest
 from ytagent.orchestrator import Orchestrator
 from ytagent.agents.production import ProductionAgent
 from ytagent.agents.script import ScriptAgent
+from ytagent.agents.seo_thumbnail import SeoThumbnailAgent
 from ytagent.db.state_machine import PipelineState, create_video
 from ytagent.config.models import AppConfig
 
@@ -46,6 +47,7 @@ def orchestrator(conn):
 def test_orchestrator_full_pipeline(conn, orchestrator, monkeypatch):
     monkeypatch.setattr(ScriptAgent, "generate", lambda self, video_id=None: VALID_SCRIPT)
     monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
+    monkeypatch.setattr(SeoThumbnailAgent, "generate_metadata", lambda self, video_id: {"mock": True})
     vid = create_video(conn, "test", "topic-1")
     final = orchestrator.process_video(vid)
     assert final == PipelineState.PENDING_APPROVAL
@@ -54,6 +56,7 @@ def test_orchestrator_full_pipeline(conn, orchestrator, monkeypatch):
 def test_orchestrator_pauses_at_pending(conn, orchestrator, monkeypatch):
     monkeypatch.setattr(ScriptAgent, "generate", lambda self, video_id=None: VALID_SCRIPT)
     monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
+    monkeypatch.setattr(SeoThumbnailAgent, "generate_metadata", lambda self, video_id: {"mock": True})
     vid = create_video(conn, "test", "topic-2")
     orchestrator.process_video(vid)
     row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
@@ -65,6 +68,7 @@ def test_orchestrator_pauses_at_pending(conn, orchestrator, monkeypatch):
 def test_orchestrator_run_creates_video(conn, orchestrator, monkeypatch):
     monkeypatch.setattr(ScriptAgent, "generate", lambda self, video_id=None: VALID_SCRIPT)
     monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
+    monkeypatch.setattr(SeoThumbnailAgent, "generate_metadata", lambda self, video_id: {"mock": True})
     result = orchestrator.run(topic_slug="new-topic", channel_id="test")
     assert result == PipelineState.PENDING_APPROVAL
     row = conn.execute(
@@ -108,6 +112,7 @@ def test_script_agent_called_at_queued(conn, tmp_path, monkeypatch):
     monkeypatch.setattr("ytagent.agents.script.Path", patched_path)
     # Stub ProductionAgent.produce to avoid script file lookup
     monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
+    monkeypatch.setattr(SeoThumbnailAgent, "generate_metadata", lambda self, video_id: {"mock": True})
 
     config = AppConfig()
     orchestrator = Orchestrator(conn, config)
@@ -117,7 +122,7 @@ def test_script_agent_called_at_queued(conn, tmp_path, monkeypatch):
     assert final == PipelineState.SCRIPTED or final == PipelineState.PENDING_APPROVAL
     # Verify state advanced past QUEUED to at least SCRIPTED
     row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
-    assert row["state"] in ("SCRIPTED", "PRODUCED", "THUMBNAILED", "SEO_DONE", "PENDING_APPROVAL")
+    assert row["state"] in ("SCRIPTED", "PRODUCED", "SEO_DONE", "PENDING_APPROVAL")
 
 
 def test_script_agent_failure_marks_failed(conn, monkeypatch):

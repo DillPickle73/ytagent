@@ -7,7 +7,6 @@ class PipelineState(str, Enum):
     QUEUED            = "QUEUED"
     SCRIPTED          = "SCRIPTED"
     PRODUCED          = "PRODUCED"
-    THUMBNAILED       = "THUMBNAILED"
     SEO_DONE          = "SEO_DONE"
     PENDING_APPROVAL  = "PENDING_APPROVAL"
     APPROVED          = "APPROVED"
@@ -15,28 +14,24 @@ class PipelineState(str, Enum):
     DISCARDED         = "DISCARDED"
     FAILED_SCRIPT     = "FAILED_SCRIPT"
     FAILED_PRODUCTION = "FAILED_PRODUCTION"
-    FAILED_THUMBNAIL  = "FAILED_THUMBNAIL"
     FAILED_SEO        = "FAILED_SEO"
 
 
 TRANSITIONS: dict[PipelineState, list[PipelineState]] = {
     PipelineState.QUEUED:           [PipelineState.SCRIPTED, PipelineState.FAILED_SCRIPT],
     PipelineState.SCRIPTED:         [PipelineState.PRODUCED, PipelineState.FAILED_PRODUCTION],
-    PipelineState.PRODUCED:         [PipelineState.THUMBNAILED, PipelineState.FAILED_THUMBNAIL],
-    PipelineState.THUMBNAILED:      [PipelineState.SEO_DONE, PipelineState.FAILED_SEO],
+    PipelineState.PRODUCED:         [PipelineState.SEO_DONE, PipelineState.FAILED_SEO],
     PipelineState.SEO_DONE:         [PipelineState.PENDING_APPROVAL],
     PipelineState.PENDING_APPROVAL: [PipelineState.APPROVED, PipelineState.REJECTED, PipelineState.DISCARDED],
     PipelineState.REJECTED:         [PipelineState.QUEUED],
     PipelineState.FAILED_SCRIPT:    [PipelineState.QUEUED],
     PipelineState.FAILED_PRODUCTION:[PipelineState.SCRIPTED],
-    PipelineState.FAILED_THUMBNAIL: [PipelineState.PRODUCED],
-    PipelineState.FAILED_SEO:       [PipelineState.THUMBNAILED],
+    PipelineState.FAILED_SEO:       [PipelineState.PRODUCED],
 }
 
 FAILED_STATES = {
     PipelineState.FAILED_SCRIPT,
     PipelineState.FAILED_PRODUCTION,
-    PipelineState.FAILED_THUMBNAIL,
     PipelineState.FAILED_SEO,
 }
 
