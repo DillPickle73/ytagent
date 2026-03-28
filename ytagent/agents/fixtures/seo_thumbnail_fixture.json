@@ -1,0 +1,14 @@
+{
+  "content": null,
+  "usage": {"input_tokens": 0, "output_tokens": 0},
+  "tool_input": {
+    "title_a": "The $50B Lie Nobody Talks About",
+    "title_b": "How One Decision Bankrupted a $50B Company",
+    "description": "The hidden cost of AI training is shocking. Data centers consume 700,000 liters of water per conversation. Follow for more AI disruption stories. #Shorts #AINews #TechScandal",
+    "tags": ["AI training cost", "artificial intelligence", "tech scandal", "data centers", "machine learning", "OpenAI", "Google AI", "water usage", "environmental impact", "tech news", "AI documentary", "hidden secrets", "technology", "AI water", "sustainability"],
+    "hashtags": ["#Shorts", "#AINews", "#TechScandal"],
+    "thumbnail_prompt": "Dramatic cinematic wide shot of massive data center at night, red warning lights, dark atmosphere, fog, high contrast, photorealistic",
+    "thumbnail_text": "THE $50B LIE"
+  },
+  "mock": true
+}
