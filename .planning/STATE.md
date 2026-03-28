@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Ready to execute
-stopped_at: Completed 04-audio-video-production-01-PLAN.md
-last_updated: "2026-03-28T03:40:38.361Z"
+stopped_at: Completed 04-audio-video-production-02-PLAN.md
+last_updated: "2026-03-28T03:47:04.744Z"
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 12
-  completed_plans: 10
+  completed_plans: 11
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-03-23)
 ## Current Position
 
 Phase: 04 (audio-video-production) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 
 ## Performance Metrics
 
@@ -56,6 +56,7 @@ Plan: 2 of 3
 | Phase 03-script-agent P02 | 5 | 1 tasks | 1 files |
 | Phase 03-script-agent P03 | 5 | 2 tasks | 2 files |
 | Phase 04-audio-video-production P01 | 4 | 2 tasks | 8 files |
+| Phase 04-audio-video-production P02 | 2 | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,9 @@ Recent decisions affecting current work:
 - [Phase 03-script-agent]: Agent dispatch pattern: query channel_id from DB, instantiate agent, call method — apply to each new agent in Phases 4-5
 - [Phase 04-audio-video-production]: Lazy imports for kokoro/whisper/soundfile/huggingface_hub to avoid ImportError in $0 dev mode
 - [Phase 04-audio-video-production]: make_scene_visual() defers visual_log insert to Plan 02 produce() -- one log entry per video not per scene
+- [Phase 04-audio-video-production]: All moviepy imports lazy inside method bodies — consistent with Plan 01 pattern, avoids ImportError in $0 dev mode
+- [Phase 04-audio-video-production]: Ken Burns zoom via clip.transform() not image_transform() — correct moviepy 2.2.1 API using get_frame pattern with PIL resize+center-crop
+- [Phase 04-audio-video-production]: produce() uses channel_id from DB row for script path — ensures correct namespacing when agent channel_id might differ from video channel_id
 
 ### Pending Todos
 
@@ -102,6 +106,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-28T03:40:38.357Z
-Stopped at: Completed 04-audio-video-production-01-PLAN.md
+Last session: 2026-03-28T03:47:04.740Z
+Stopped at: Completed 04-audio-video-production-02-PLAN.md
 Resume file: None
