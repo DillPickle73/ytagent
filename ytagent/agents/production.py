@@ -454,6 +454,143 @@ class ProductionAgent(BaseAgent):
         }
 
     # ------------------------------------------------------------------
+    # Video assembly helpers (Plan 02, VIDP-01, VIDP-02, VIDP-03)
+    # ------------------------------------------------------------------
+
+    def _make_caption_clips(self, word_timings: list[dict]) -> list:
+        """Create karaoke-style TextClip objects for each word (VIDP-02, D-04, D-05, D-07).
+
+        Args:
+            word_timings: List of {"word": str, "start": float, "end": float} dicts.
+
+        Returns:
+            List of moviepy TextClip objects, each set to start and duration.
+        """
+        from moviepy import TextClip
+
+        clips = []
+        for w in word_timings:
+            duration = max(w["end"] - w["start"], 0.05)
+            clip = (
+                TextClip(
+                    text=w["word"],
+                    font=self.config.production.caption_font,
+                    font_size=self.config.production.caption_font_size,
+                    color="white",
+                    stroke_color="black",
+                    stroke_width=3,
+                    method="label",
+                )
+                .with_duration(duration)
+                .with_start(w["start"])
+                .with_position(("center", self.config.production.caption_y_position), relative=True)
+            )
+            clips.append(clip)
+        return clips
+
+    def _make_scene_moviepy_clip(self, scene_visual_dict: dict):
+        """Convert a scene_visual dict to a MoviePy VideoClip (VIDP-01, VIDP-04).
+
+        Loads the scene PNG as a numpy array, resizes to 1080x1920, and optionally
+        applies a slow Ken Burns zoom effect.
+
+        Args:
+            scene_visual_dict: dict with keys image_path (str), template_type (str),
+                               duration (float).
+
+        Returns:
+            A moviepy ImageClip (with optional zoom transform).
+        """
+        import numpy as np
+        from moviepy import ImageClip
+        from PIL import Image
+
+        image_path = scene_visual_dict["image_path"]
+        duration = scene_visual_dict["duration"]
+        template_type = scene_visual_dict["template_type"]
+
+        img = Image.open(image_path).convert("RGB")
+        if img.size != (1080, 1920):
+            img = img.resize((1080, 1920), Image.LANCZOS)
+        np_array = np.array(img)
+
+        clip = ImageClip(np_array).with_duration(duration)
+
+        if template_type == "ken_burns":
+            def zoom_fn(get_frame, t):
+                frame = get_frame(t)
+                scale = 1.0 + 0.15 * (t / duration)
+                h, w = frame.shape[:2]
+                new_w = int(w * scale)
+                new_h = int(h * scale)
+                pil_frame = Image.fromarray(frame)
+                resized = pil_frame.resize((new_w, new_h), Image.LANCZOS)
+                # Crop center to original 1080x1920
+                left = (new_w - w) // 2
+                top = (new_h - h) // 2
+                cropped = resized.crop((left, top, left + w, top + h))
+                return np.array(cropped)
+
+            clip = clip.transform(zoom_fn, apply_to="mask")
+
+        return clip
+
+    def _mix_audio(self, narration_path, sfx_path):
+        """Mix narration WAV with brand SFX at video start (D-12, VIDP-03).
+
+        SFX is capped at 0.5 seconds and overlaid on the narration start.
+        The total duration is always narration.duration.
+
+        Args:
+            narration_path: Path to the narration WAV file.
+            sfx_path: Path to the intro SFX WAV file.
+
+        Returns:
+            CompositeAudioClip or AudioFileClip.
+        """
+        from moviepy import AudioFileClip, CompositeAudioClip
+
+        narration = AudioFileClip(str(narration_path))
+        sfx_path = Path(sfx_path)
+
+        if sfx_path.exists() and sfx_path.stat().st_size > 0:
+            sfx = AudioFileClip(str(sfx_path)).with_duration(0.5)
+            return CompositeAudioClip([sfx, narration])
+
+        return narration
+
+    def _make_cta_overlay(self, cta_text: str | None, video_duration: float):
+        """Create a CTA text overlay for the final 3 seconds of the video (D-14, VIDP-03).
+
+        Args:
+            cta_text: Call-to-action text. Defaults to "Follow for more" if empty/None.
+            video_duration: Total video duration in seconds.
+
+        Returns:
+            A moviepy TextClip positioned at the video end.
+        """
+        from moviepy import TextClip
+
+        if not cta_text:
+            cta_text = "Follow for more"
+
+        clip = (
+            TextClip(
+                text=cta_text,
+                font=self.config.production.caption_font,
+                font_size=56,
+                color="white",
+                stroke_color="black",
+                stroke_width=2,
+                method="label",
+            )
+            .with_position(("center", 0.50), relative=True)
+            .with_start(video_duration - 3.0)
+            .with_duration(3.0)
+        )
+        return clip
+
+    # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
 
