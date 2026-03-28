@@ -95,11 +95,11 @@ Plans:
   2. Metadata is saved as structured JSON to data/{channel_id}/metadata/{topic_slug}.json
   3. Thumbnail agent generates a FLUX.1-schnell image from a prompt derived from the titles and script, then Pillow adds a 3-5 word bold text overlay with stroke/shadow that is readable at mobile thumbnail size (120x68 px)
   4. Thumbnail is saved to data/{channel_id}/thumbnails/{topic_slug}.png at 1280x720 resolution
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 05-01: TBD
-- [ ] 05-02: TBD
+- [ ] 05-01-PLAN.md — State machine refactor (remove THUMBNAILED), SeoThumbnailAgent implementation with fixture, orchestrator wiring
+- [ ] 05-02-PLAN.md — Unit tests for all SEO/THMB requirements + full suite verification
 
 ### Phase 6: Approval Gate
 **Goal**: The user can review every aspect of a produced video in the browser and approve, reject with feedback, or discard it -- with quality ratings that feed back into future content generation
