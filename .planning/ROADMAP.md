@@ -98,7 +98,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 05-01-PLAN.md — State machine refactor (remove THUMBNAILED), SeoThumbnailAgent implementation with fixture, orchestrator wiring
+- [x] 05-01-PLAN.md — State machine refactor (remove THUMBNAILED), SeoThumbnailAgent implementation with fixture, orchestrator wiring
 - [ ] 05-02-PLAN.md — Unit tests for all SEO/THMB requirements + full suite verification
 
 ### Phase 6: Approval Gate
@@ -129,5 +129,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 2. Research Agent | 2/3 | In Progress|  |
 | 3. Script Agent | 3/3 | Complete   | 2026-03-27 |
 | 4. Audio & Video Production | 3/3 | Complete   | 2026-03-28 |
-| 5. SEO & Thumbnails | 0/2 | Not started | - |
+| 5. SEO & Thumbnails | 1/2 | In Progress|  |
 | 6. Approval Gate | 0/2 | Not started | - |

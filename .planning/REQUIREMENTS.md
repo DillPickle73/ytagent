@@ -54,30 +54,30 @@ Requirements for Milestone 1 (local pipeline: research → script → production
 
 ### Video Production
 
-- [ ] **VIDP-01**: MoviePy assembles final video at 1080x1920 (9:16) syncing audio to visual timeline
-- [ ] **VIDP-02**: Captions from Whisper transcript are rendered as bold, high-contrast, bottom-third text overlays
-- [ ] **VIDP-03**: Branded intro (2s) and outro with CTA (3s) are added to every video
+- [x] **VIDP-01**: MoviePy assembles final video at 1080x1920 (9:16) syncing audio to visual timeline
+- [x] **VIDP-02**: Captions from Whisper transcript are rendered as bold, high-contrast, bottom-third text overlays
+- [x] **VIDP-03**: Branded intro (2s) and outro with CTA (3s) are added to every video
 - [x] **VIDP-04**: MoviePy-only fallback mode ($0) generates visuals: animated text on gradient backgrounds, Ken Burns zoom-pan on stills, data visualizations
 - [x] **VIDP-05**: FLUX.1-schnell generates scene stills via HuggingFace free API for Ken Burns treatment in fallback mode
 - [x] **VIDP-06**: Visual style varies per video (no two consecutive videos use same visual template)
-- [ ] **VIDP-07**: Output video is validated: file size > 0, duration 50-60 seconds, audio track present
-- [ ] **VIDP-08**: Video exports to data/renders/{topic_slug}.mp4
+- [x] **VIDP-07**: Output video is validated: file size > 0, duration 50-60 seconds, audio track present
+- [x] **VIDP-08**: Video exports to data/renders/{topic_slug}.mp4
 
 ### SEO & Metadata
 
-- [ ] **SEO-01**: SEO agent analyzes top 10 competitor videos on same topic via yt-dlp
-- [ ] **SEO-02**: SEO agent generates 2 title variants (curiosity-gap style, ≤70 chars each)
-- [ ] **SEO-03**: SEO agent generates keyword-rich description (first 150 chars optimized for search) with hashtags
-- [ ] **SEO-04**: SEO agent generates 15 tags (mix of broad niche + specific topic) and 3 Shorts hashtags
-- [ ] **SEO-05**: Metadata output saved to data/metadata/{topic_slug}.json
+- [x] **SEO-01**: SEO agent analyzes top 10 competitor videos on same topic via yt-dlp
+- [x] **SEO-02**: SEO agent generates 2 title variants (curiosity-gap style, ≤70 chars each)
+- [x] **SEO-03**: SEO agent generates keyword-rich description (first 150 chars optimized for search) with hashtags
+- [x] **SEO-04**: SEO agent generates 15 tags (mix of broad niche + specific topic) and 3 Shorts hashtags
+- [x] **SEO-05**: Metadata output saved to data/metadata/{topic_slug}.json
 
 ### Thumbnails
 
-- [ ] **THMB-01**: Thumbnail agent generates a detailed image prompt from titles and script summary
-- [ ] **THMB-02**: FLUX.1-schnell generates 1280x720 thumbnail image via HuggingFace free API
-- [ ] **THMB-03**: Pillow post-processing adds 3-5 word title text overlay (large, bold, high contrast with stroke/shadow)
-- [ ] **THMB-04**: Thumbnail text is readable at mobile thumbnail size (120x68 px preview)
-- [ ] **THMB-05**: Thumbnail saved to data/thumbnails/{topic_slug}.png
+- [x] **THMB-01**: Thumbnail agent generates a detailed image prompt from titles and script summary
+- [x] **THMB-02**: FLUX.1-schnell generates 1280x720 thumbnail image via HuggingFace free API
+- [x] **THMB-03**: Pillow post-processing adds 3-5 word title text overlay (large, bold, high contrast with stroke/shadow)
+- [x] **THMB-04**: Thumbnail text is readable at mobile thumbnail size (120x68 px preview)
+- [x] **THMB-05**: Thumbnail saved to data/thumbnails/{topic_slug}.png
 
 ### Approval Gate
 
@@ -170,24 +170,24 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUDO-01 | Phase 4 | Complete |
 | AUDO-02 | Phase 4 | Complete |
 | AUDO-03 | Phase 4 | Complete |
-| VIDP-01 | Phase 4 | Pending |
-| VIDP-02 | Phase 4 | Pending |
-| VIDP-03 | Phase 4 | Pending |
+| VIDP-01 | Phase 4 | Complete |
+| VIDP-02 | Phase 4 | Complete |
+| VIDP-03 | Phase 4 | Complete |
 | VIDP-04 | Phase 4 | Complete |
 | VIDP-05 | Phase 4 | Complete |
 | VIDP-06 | Phase 4 | Complete |
-| VIDP-07 | Phase 4 | Pending |
-| VIDP-08 | Phase 4 | Pending |
-| SEO-01 | Phase 5 | Pending |
-| SEO-02 | Phase 5 | Pending |
-| SEO-03 | Phase 5 | Pending |
-| SEO-04 | Phase 5 | Pending |
-| SEO-05 | Phase 5 | Pending |
-| THMB-01 | Phase 5 | Pending |
-| THMB-02 | Phase 5 | Pending |
-| THMB-03 | Phase 5 | Pending |
-| THMB-04 | Phase 5 | Pending |
-| THMB-05 | Phase 5 | Pending |
+| VIDP-07 | Phase 4 | Complete |
+| VIDP-08 | Phase 4 | Complete |
+| SEO-01 | Phase 5 | Complete |
+| SEO-02 | Phase 5 | Complete |
+| SEO-03 | Phase 5 | Complete |
+| SEO-04 | Phase 5 | Complete |
+| SEO-05 | Phase 5 | Complete |
+| THMB-01 | Phase 5 | Complete |
+| THMB-02 | Phase 5 | Complete |
+| THMB-03 | Phase 5 | Complete |
+| THMB-04 | Phase 5 | Complete |
+| THMB-05 | Phase 5 | Complete |
 | APPR-01 | Phase 6 | Pending |
 | APPR-02 | Phase 6 | Pending |
 | APPR-03 | Phase 6 | Pending |
