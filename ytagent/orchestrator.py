@@ -1,5 +1,6 @@
 import sqlite3
 from loguru import logger
+from ytagent.agents.production import ProductionAgent
 from ytagent.agents.research import ResearchAgent
 from ytagent.agents.script import ScriptAgent
 from ytagent.config.models import AppConfig
@@ -64,6 +65,9 @@ class Orchestrator:
                     if agent_name == "script":
                         agent = ScriptAgent(conn=self.conn, config=self.config, channel_id=ch)
                         agent.generate(video_id=video_id)
+                    elif agent_name == "production":
+                        agent = ProductionAgent(conn=self.conn, config=self.config, channel_id=ch)
+                        agent.produce(video_id=video_id)
                     else:
                         logger.info(
                             f"[orchestrator] Agent '{agent_name}' would run here (stub)"

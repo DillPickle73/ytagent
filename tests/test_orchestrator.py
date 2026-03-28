@@ -4,9 +4,21 @@ from pathlib import Path
 
 import pytest
 from ytagent.orchestrator import Orchestrator
+from ytagent.agents.production import ProductionAgent
 from ytagent.agents.script import ScriptAgent
 from ytagent.db.state_machine import PipelineState, create_video
 from ytagent.config.models import AppConfig
+
+# Stub produce() so orchestrator tests don't require script files on disk
+_MOCK_PRODUCE_RESULT = {
+    "mock": True,
+    "video_path": "test.mp4",
+    "video_duration": 55.0,
+    "audio_path": "test.wav",
+    "audio_duration": 55.0,
+    "caption_count": 50,
+    "template_type": "gradient_text",
+}
 
 VALID_SCRIPT = {
     "topic_slug": "test-topic",
@@ -33,6 +45,7 @@ def orchestrator(conn):
 
 def test_orchestrator_full_pipeline(conn, orchestrator, monkeypatch):
     monkeypatch.setattr(ScriptAgent, "generate", lambda self, video_id=None: VALID_SCRIPT)
+    monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
     vid = create_video(conn, "test", "topic-1")
     final = orchestrator.process_video(vid)
     assert final == PipelineState.PENDING_APPROVAL
@@ -40,6 +53,7 @@ def test_orchestrator_full_pipeline(conn, orchestrator, monkeypatch):
 
 def test_orchestrator_pauses_at_pending(conn, orchestrator, monkeypatch):
     monkeypatch.setattr(ScriptAgent, "generate", lambda self, video_id=None: VALID_SCRIPT)
+    monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
     vid = create_video(conn, "test", "topic-2")
     orchestrator.process_video(vid)
     row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
@@ -50,6 +64,7 @@ def test_orchestrator_pauses_at_pending(conn, orchestrator, monkeypatch):
 
 def test_orchestrator_run_creates_video(conn, orchestrator, monkeypatch):
     monkeypatch.setattr(ScriptAgent, "generate", lambda self, video_id=None: VALID_SCRIPT)
+    monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
     result = orchestrator.run(topic_slug="new-topic", channel_id="test")
     assert result == PipelineState.PENDING_APPROVAL
     row = conn.execute(
@@ -91,6 +106,8 @@ def test_script_agent_called_at_queued(conn, tmp_path, monkeypatch):
         return original_path(*args)
 
     monkeypatch.setattr("ytagent.agents.script.Path", patched_path)
+    # Stub ProductionAgent.produce to avoid script file lookup
+    monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
 
     config = AppConfig()
     orchestrator = Orchestrator(conn, config)
