@@ -48,7 +48,7 @@ class ProductionConfig(BaseModel):
     sfx_path: str = "ytagent/assets/intro_sfx.wav"
     caption_font: str = "C:/Windows/Fonts/arialbd.ttf"
     caption_font_size: int = 72
-    caption_y_position: float = 0.65
+    caption_y_position: float = 0.58
     hf_token_env: str = "HF_TOKEN"
 
 

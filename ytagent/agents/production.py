@@ -646,6 +646,11 @@ class ProductionAgent(BaseAgent):
         """
         from moviepy import TextClip
 
+        # Use a fixed-height box so every word has the same bounding box.
+        # This prevents vertical jitter from variable character heights.
+        caption_h = int(self.config.production.caption_font_size * 1.8)
+        caption_y = int(1920 * self.config.production.caption_y_position)
+
         clips = []
         for w in word_timings:
             duration = max(w["end"] - w["start"], 0.05)
@@ -657,11 +662,12 @@ class ProductionAgent(BaseAgent):
                     color="white",
                     stroke_color="black",
                     stroke_width=3,
-                    method="label",
+                    size=(1080, caption_h),
+                    method="caption",
                 )
                 .with_duration(duration)
                 .with_start(w["start"])
-                .with_position(("center", self.config.production.caption_y_position), relative=True)
+                .with_position(("center", caption_y))
             )
             clips.append(clip)
         return clips
@@ -762,7 +768,7 @@ class ProductionAgent(BaseAgent):
                 stroke_width=2,
                 method="label",
             )
-            .with_position(("center", 0.50), relative=True)
+            .with_position(("center", 0.45), relative=True)
             .with_start(video_duration - 3.0)
             .with_duration(3.0)
         )
