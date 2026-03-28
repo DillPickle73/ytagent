@@ -194,7 +194,7 @@ class ProductionAgent(BaseAgent):
     def _get_last_template_type(self, channel_id: str) -> str | None:
         """Return the most recent template_type used for this channel, or None."""
         row = self.conn.execute(
-            "SELECT template_type FROM visual_log WHERE channel_id=? ORDER BY ts DESC LIMIT 1",
+            "SELECT template_type FROM visual_log WHERE channel_id=? ORDER BY ts DESC, id DESC LIMIT 1",
             (channel_id,),
         ).fetchone()
         if row is None:
