@@ -79,12 +79,12 @@ Plans:
   3. MoviePy assembles a 1080x1920 (9:16) video with synced audio, bold high-contrast captions in the bottom third, branded 2s intro and 3s outro with CTA
   4. Fallback mode generates visuals at $0: animated text on gradients, Ken Burns zoom-pan on FLUX.1-generated stills, and data visualizations -- with visual style varying between consecutive videos
   5. Output video passes validation (file size > 0, duration 50-60 seconds, audio track present) and exports to data/{channel_id}/renders/{topic_slug}.mp4
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 04-01: TBD
-- [ ] 04-02: TBD
-- [ ] 04-03: TBD
+- [ ] 04-01-PLAN.md — Config, schema, assets, and ProductionAgent with audio pipeline + visual template system
+- [ ] 04-02-PLAN.md — Video assembly: caption clips, SFX mixing, scene compositing, produce() entry point with validation and export
+- [ ] 04-03-PLAN.md — Unit tests for all AUDO/VIDP requirements + wire ProductionAgent into Orchestrator
 
 ### Phase 5: SEO & Thumbnails
 **Goal**: Every video gets algorithm-optimized metadata and a scroll-stopping thumbnail, completing the content package before human review
