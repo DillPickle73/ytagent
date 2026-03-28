@@ -16,6 +16,7 @@ def test_init_db_creates_all_tables(conn):
         "structure_log",
         "topic_history",
         "videos",
+        "visual_log",
     ]
     assert tables == expected
 
