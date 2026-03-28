@@ -1,6 +1,6 @@
 from pathlib import Path
 
-CHANNEL_SUBDIRS = ["scripts", "renders", "thumbnails", "metadata", "logs"]
+CHANNEL_SUBDIRS = ["scripts", "renders", "thumbnails", "metadata", "logs", "audio"]
 
 
 def ensure_channel_dirs(channel_id: str, base: str = "data") -> dict[str, Path]:

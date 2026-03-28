@@ -64,6 +64,16 @@ CREATE TABLE IF NOT EXISTS quota_usage (
     UNIQUE(channel_id, date)
 )"""
 
+CREATE_VISUAL_LOG = """
+CREATE TABLE IF NOT EXISTS visual_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id  TEXT    NOT NULL DEFAULT 'default',
+    video_id    INTEGER,
+    template_type TEXT  NOT NULL,
+    ts          TEXT    NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (video_id) REFERENCES videos(id)
+)"""
+
 
 def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
     """Initialize SQLite database with all 6 tables and WAL mode enabled."""
@@ -80,6 +90,7 @@ def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
         CREATE_METRICS,
         CREATE_TOPIC_HISTORY,
         CREATE_QUOTA_USAGE,
+        CREATE_VISUAL_LOG,
     ]:
         conn.execute(stmt)
     conn.commit()

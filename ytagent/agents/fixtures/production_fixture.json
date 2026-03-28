@@ -1,0 +1,9 @@
+{
+  "audio_path": "data/{channel_id}/audio/{topic_slug}_narration.wav",
+  "audio_duration": 55.0,
+  "caption_count": 50,
+  "video_path": "data/{channel_id}/renders/{topic_slug}.mp4",
+  "video_duration": 58.0,
+  "template_type": "gradient_text",
+  "mock": true
+}

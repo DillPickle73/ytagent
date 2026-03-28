@@ -13,7 +13,7 @@ misaki[en]
 soundfile
 
 # Video editing
-moviepy>=2.0
+moviepy>=2.2.1
 Pillow>=10.0
 
 # Speech-to-text (captions)

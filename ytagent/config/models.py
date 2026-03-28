@@ -42,6 +42,16 @@ class ResearchConfig(BaseModel):
     pytrends_timeout_s: int = 10
 
 
+class ProductionConfig(BaseModel):
+    voice: str = "am_michael"
+    speed: float = 1.1
+    sfx_path: str = "ytagent/assets/intro_sfx.wav"
+    caption_font: str = "C:/Windows/Fonts/arialbd.ttf"
+    caption_font_size: int = 72
+    caption_y_position: float = 0.65
+    hf_token_env: str = "HF_TOKEN"
+
+
 class AppConfig(BaseModel):
     pipeline: PipelineConfig = PipelineConfig()
     agents: AgentsConfig = AgentsConfig()
@@ -51,3 +61,4 @@ class AppConfig(BaseModel):
     default_channel_id: str = "default"
     competitors: CompetitorConfig = CompetitorConfig()
     research: ResearchConfig = ResearchConfig()
+    production: ProductionConfig = ProductionConfig()
