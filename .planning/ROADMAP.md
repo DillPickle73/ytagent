@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Infrastructure & Foundation** - Config, database, base agent, state machine, multi-channel architecture, project scaffolding (completed 2026-03-25)
 - [ ] **Phase 2: Research Agent** - Competitor scraping, trend analysis, topic scoring, and ranked queue generation
 - [x] **Phase 3: Script Agent** - Script generation with structural diversity enforcement, hook variation, and narrative arcs (completed 2026-03-27)
-- [ ] **Phase 4: Audio & Video Production** - Kokoro TTS voiceover, Whisper captioning, MoviePy video assembly in $0 fallback mode
+- [x] **Phase 4: Audio & Video Production** - Kokoro TTS voiceover, Whisper captioning, MoviePy video assembly in $0 fallback mode (completed 2026-03-28)
 - [ ] **Phase 5: SEO & Thumbnails** - SEO metadata generation and FLUX.1 thumbnail creation with Pillow post-processing
 - [ ] **Phase 6: Approval Gate** - Flask-based review UI with approve/reject/discard workflow and user feedback ratings
 
@@ -84,7 +84,7 @@ Plans:
 Plans:
 - [x] 04-01-PLAN.md — Config, schema, assets, and ProductionAgent with audio pipeline + visual template system
 - [x] 04-02-PLAN.md — Video assembly: caption clips, SFX mixing, scene compositing, produce() entry point with validation and export
-- [ ] 04-03-PLAN.md — Unit tests for all AUDO/VIDP requirements + wire ProductionAgent into Orchestrator
+- [x] 04-03-PLAN.md — Unit tests for all AUDO/VIDP requirements + wire ProductionAgent into Orchestrator
 
 ### Phase 5: SEO & Thumbnails
 **Goal**: Every video gets algorithm-optimized metadata and a scroll-stopping thumbnail, completing the content package before human review
@@ -128,6 +128,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 1. Infrastructure & Foundation | 3/3 | Complete   | 2026-03-25 |
 | 2. Research Agent | 2/3 | In Progress|  |
 | 3. Script Agent | 3/3 | Complete   | 2026-03-27 |
-| 4. Audio & Video Production | 2/3 | In Progress|  |
+| 4. Audio & Video Production | 3/3 | Complete   | 2026-03-28 |
 | 5. SEO & Thumbnails | 0/2 | Not started | - |
 | 6. Approval Gate | 0/2 | Not started | - |
