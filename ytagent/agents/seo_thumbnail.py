@@ -14,6 +14,7 @@ from loguru import logger
 
 from ytagent.agents.base import BaseAgent, RETRYABLE, BACKOFF
 from ytagent.config.models import AppConfig
+from ytagent.db.helpers import get_rating_averages, get_rejection_feedback
 from ytagent.db.state_machine import PipelineState, advance_state
 
 
@@ -192,6 +193,37 @@ class SeoThumbnailAgent(BaseAgent):
             script_path = Path(f"data/{channel_id}/scripts/{topic_slug}.json")
             script = json.loads(script_path.read_text())
 
+            # Build context from historical ratings (D-10) and rejection feedback (D-07)
+            rating_context = ""
+            avgs = get_rating_averages(self.conn, channel_id)
+            if avgs:
+                lowest_dim = min(
+                    [("hook strength", avgs["avg_hook"]),
+                     ("retention potential", avgs["avg_retention"]),
+                     ("uniqueness", avgs["avg_uniqueness"])],
+                    key=lambda x: x[1],
+                )
+                rating_context = (
+                    f"\n\n## Historical Quality Ratings (last {avgs['sample_size']} videos)\n"
+                    f"- Hook Strength avg: {avgs['avg_hook']:.1f}/10\n"
+                    f"- Retention Potential avg: {avgs['avg_retention']:.1f}/10\n"
+                    f"- Uniqueness avg: {avgs['avg_uniqueness']:.1f}/10\n"
+                    f"Focus on improving {lowest_dim[0]} (currently lowest at {lowest_dim[1]:.1f}).\n"
+                )
+
+            rejection_context = ""
+            feedback = get_rejection_feedback(self.conn, video_id)
+            if feedback:
+                issues_str = ", ".join(feedback["issues"]) if feedback.get("issues") else "none specified"
+                freetext_str = feedback.get("freetext") or "none"
+                rejection_context = (
+                    f"\n\n## Previous Attempt Feedback\n"
+                    f"This video was previously rejected.\n"
+                    f"Issues flagged: {issues_str}\n"
+                    f"Reviewer notes: {freetext_str}\n"
+                    f"Address these concerns in this new attempt.\n"
+                )
+
             if self._mock:
                 logger.info(
                     "[seo_thumbnail] Mock mode -- returning fixture metadata (no API key)"
@@ -202,7 +234,7 @@ class SeoThumbnailAgent(BaseAgent):
                 competitor_data = self._fetch_competitor_data(
                     script.get("topic_title", topic_slug)
                 )
-                metadata = self._call_claude(script, competitor_data)
+                metadata = self._call_claude(script, competitor_data, rating_context, rejection_context)
 
             # Validate field constraints (log warnings, don't fail)
             if len(metadata.get("title_a", "")) > 70:
@@ -292,7 +324,13 @@ class SeoThumbnailAgent(BaseAgent):
             )
             return []
 
-    def _call_claude(self, script: dict, competitor_data: list[dict]) -> dict:
+    def _call_claude(
+        self,
+        script: dict,
+        competitor_data: list[dict],
+        rating_context: str = "",
+        rejection_context: str = "",
+    ) -> dict:
         """Call Claude tool_use to generate SEO metadata.
 
         Per D-07/D-08: two title variants (curiosity-gap + informational).
@@ -318,7 +356,7 @@ class SeoThumbnailAgent(BaseAgent):
             "- thumbnail_prompt: Dramatic, high-contrast cinematic scene. "
             "Dark atmosphere, intense lighting, photorealistic. Capture the video's core tension.\n"
             "- thumbnail_text: 3-5 bold all-caps words that distill the hook.\n"
-        )
+        ) + rating_context + rejection_context
 
         # Build user message with script content and competitor context
         narration_text = " ".join(

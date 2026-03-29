@@ -135,7 +135,7 @@ def test_reads_top_topic(conn, monkeypatch):
 
     call_args = []
 
-    def fake_call_with_tools(top_topic, excluded, rejection_reason=None):
+    def fake_call_with_tools(top_topic, excluded, rejection_reason=None, **kwargs):
         call_args.append(top_topic)
         # Return a copy of VALID_SCRIPT with slug derived from the topic title
         script = dict(VALID_SCRIPT)
@@ -212,7 +212,7 @@ def test_structure_log_written(conn, monkeypatch):
     agent._mock = False
 
     monkeypatch.setattr(
-        agent, "_call_with_tools", lambda top_topic, excluded, rejection_reason=None: dict(VALID_SCRIPT)
+        agent, "_call_with_tools", lambda top_topic, excluded, rejection_reason=None, **kwargs: dict(VALID_SCRIPT)
     )
 
     agent.generate()
@@ -232,7 +232,7 @@ def test_script_file_written(conn, monkeypatch):
     agent._mock = False
 
     monkeypatch.setattr(
-        agent, "_call_with_tools", lambda top_topic, excluded, rejection_reason=None: dict(VALID_SCRIPT)
+        agent, "_call_with_tools", lambda top_topic, excluded, rejection_reason=None, **kwargs: dict(VALID_SCRIPT)
     )
 
     agent.generate()
@@ -291,7 +291,7 @@ def test_three_failures_marks_failed(conn, monkeypatch):
     agent._mock = False
 
     # Always return a definition-hook script (will always fail validation)
-    def always_fail(top_topic, excluded, rejection_reason=None):
+    def always_fail(top_topic, excluded, rejection_reason=None, **kwargs):
         script = dict(VALID_SCRIPT)
         script["lines"] = [
             {"narration": "AI is a type of software.", "b_roll": "Screen", "section": "hook"},
@@ -328,7 +328,7 @@ def test_rejection_logged(conn, monkeypatch, capfd):
     # Sink loguru output into our list
     sink_id = logger.add(capture_log, format="{message}", level="WARNING")
 
-    def always_fail(top_topic, excluded, rejection_reason=None):
+    def always_fail(top_topic, excluded, rejection_reason=None, **kwargs):
         script = dict(VALID_SCRIPT)
         script["lines"] = [
             {"narration": "AI is a type of software.", "b_roll": "Screen", "section": "hook"},

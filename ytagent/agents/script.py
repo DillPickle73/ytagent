@@ -15,6 +15,7 @@ from loguru import logger
 
 from ytagent.agents.base import BaseAgent, RETRYABLE, BACKOFF
 from ytagent.config.models import AppConfig
+from ytagent.db.helpers import get_rating_averages, get_rejection_feedback
 from ytagent.db.state_machine import PipelineState, advance_state
 
 # ---------------------------------------------------------------------------
@@ -176,6 +177,39 @@ class ScriptAgent(BaseAgent):
         recent_combos = self._get_recent_combos(limit=5)
         excluded: set = {(c["hook_style"], c["narrative"]) for c in recent_combos}
 
+        # Inject historical ratings context (D-10)
+        rating_context = ""
+        avgs = get_rating_averages(self.conn, self.channel_id)
+        if avgs:
+            lowest_dim = min(
+                [("hook strength", avgs["avg_hook"]),
+                 ("retention potential", avgs["avg_retention"]),
+                 ("uniqueness", avgs["avg_uniqueness"])],
+                key=lambda x: x[1],
+            )
+            rating_context = (
+                f"\n\n## Historical Quality Ratings (last {avgs['sample_size']} videos)\n"
+                f"- Hook Strength avg: {avgs['avg_hook']:.1f}/10\n"
+                f"- Retention Potential avg: {avgs['avg_retention']:.1f}/10\n"
+                f"- Uniqueness avg: {avgs['avg_uniqueness']:.1f}/10\n"
+                f"Focus on improving {lowest_dim[0]} (currently lowest at {lowest_dim[1]:.1f}).\n"
+            )
+
+        # Inject rejection feedback for re-queued videos (D-07)
+        rejection_context = ""
+        if video_id is not None:
+            feedback = get_rejection_feedback(self.conn, video_id)
+            if feedback:
+                issues_str = ", ".join(feedback["issues"]) if feedback.get("issues") else "none specified"
+                freetext_str = feedback.get("freetext") or "none"
+                rejection_context = (
+                    f"\n\n## Previous Attempt Feedback\n"
+                    f"This video was previously rejected.\n"
+                    f"Issues flagged: {issues_str}\n"
+                    f"Reviewer notes: {freetext_str}\n"
+                    f"Address these concerns in this new attempt.\n"
+                )
+
         # Mock mode: skip API call, load fixture, save, and return
         if self._mock:
             logger.info("[script] Mock mode -- returning fixture script (no API key)")
@@ -189,6 +223,8 @@ class ScriptAgent(BaseAgent):
                 top_topic=top_topic,
                 excluded=excluded,
                 rejection_reason=last_rejection_reason,
+                rating_context=rating_context,
+                rejection_context=rejection_context,
             )
             valid, reason = self._validate(script, excluded)
             if valid:
@@ -250,6 +286,8 @@ class ScriptAgent(BaseAgent):
         top_topic: dict,
         excluded: set,
         rejection_reason: str | None = None,
+        rating_context: str = "",
+        rejection_context: str = "",
     ) -> dict:
         """Call Claude with tool_use to get a structured script JSON.
 
@@ -289,7 +327,7 @@ class ScriptAgent(BaseAgent):
             "- Include contrast or tension words (but, however, secret, shocking, crisis, etc.)\n"
             "- The hook line must create immediate emotional pull\n"
             "- CTA must invite the viewer to follow or engage\n"
-        )
+        ) + rating_context + rejection_context
 
         excluded_str = self._format_excluded(excluded)
         user_message = (

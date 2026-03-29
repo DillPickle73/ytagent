@@ -1,9 +1,12 @@
 import sqlite3
+import threading
 from loguru import logger
 from ytagent.agents.production import ProductionAgent
 from ytagent.agents.research import ResearchAgent
 from ytagent.agents.script import ScriptAgent
 from ytagent.agents.seo_thumbnail import SeoThumbnailAgent
+from ytagent.approval.app import create_app
+from ytagent.approval.notify import notify_approval_ready
 from ytagent.config.models import AppConfig
 from ytagent.db.state_machine import PipelineState, advance_state, create_video, TRANSITIONS, FAILED_STATES
 
@@ -35,6 +38,22 @@ class Orchestrator:
         self.conn = conn
         self.config = config
         self.max_retries = config.pipeline.max_retries  # 2 per D-11
+
+    def start_approval_server(self) -> None:
+        """Start Flask approval server in a daemon thread (D-13).
+
+        The server runs at localhost:{approval_port} and stays alive until
+        the process exits. Called once at orchestrator startup.
+        """
+        app = create_app(self.conn, self.config)
+        port = self.config.approval.port
+
+        def _run():
+            app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False)
+
+        t = threading.Thread(target=_run, daemon=True, name="approval-server")
+        t.start()
+        logger.info(f"[orchestrator] Approval server started at http://127.0.0.1:{port}")
 
     def process_video(self, video_id: int) -> PipelineState:
         """Process a single video through the pipeline until PENDING_APPROVAL or failure.
@@ -111,9 +130,15 @@ class Orchestrator:
 
         # Return final state after processing all stages
         final = self.conn.execute(
-            "SELECT state FROM videos WHERE id=?", (video_id,)
+            "SELECT state, topic_slug FROM videos WHERE id=?", (video_id,)
         ).fetchone()
-        return PipelineState(final["state"])
+        final_state = PipelineState(final["state"])
+
+        # Fire notification when video reaches approval stage (APPR-06)
+        if final_state == PipelineState.PENDING_APPROVAL:
+            notify_approval_ready(final["topic_slug"])
+
+        return final_state
 
     def run_research(self, channel_id: str | None = None) -> dict:
         """Run the research agent to generate a fresh topic queue.

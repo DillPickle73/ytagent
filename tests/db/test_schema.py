@@ -12,9 +12,11 @@ def test_init_db_creates_all_tables(conn):
     expected = [
         "metrics",
         "quota_usage",
+        "rejection_feedback",
         "state_transitions",
         "structure_log",
         "topic_history",
+        "video_ratings",
         "videos",
         "visual_log",
     ]
