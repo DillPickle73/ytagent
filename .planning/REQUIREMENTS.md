@@ -81,13 +81,13 @@ Requirements for Milestone 1 (local pipeline: research → script → production
 
 ### Approval Gate
 
-- [ ] **APPR-01**: Flask server starts at localhost:{approval_port} displaying video package for review
-- [ ] **APPR-02**: Approval UI shows: video player (local file), both title variants, editable description, thumbnail, script text
-- [ ] **APPR-03**: Approve button advances pipeline state and logs selected title to DB
-- [ ] **APPR-04**: Reject button saves written feedback and re-queues video to specified pipeline stage
-- [ ] **APPR-05**: Discard button kills the video entirely without re-queuing
-- [ ] **APPR-06**: Terminal notification alerts user when approval is ready (plyer desktop popup with terminal bell fallback)
-- [ ] **APPR-07**: Approval UI requires user to rate video before publishing: hook strength (1-10), retention potential (1-10), uniqueness (1-10)
+- [x] **APPR-01**: Flask server starts at localhost:{approval_port} displaying video package for review
+- [x] **APPR-02**: Approval UI shows: video player (local file), both title variants, editable description, thumbnail, script text
+- [x] **APPR-03**: Approve button advances pipeline state and logs selected title to DB
+- [x] **APPR-04**: Reject button saves written feedback and re-queues video to specified pipeline stage
+- [x] **APPR-05**: Discard button kills the video entirely without re-queuing
+- [x] **APPR-06**: Terminal notification alerts user when approval is ready (plyer desktop popup with terminal bell fallback)
+- [x] **APPR-07**: Approval UI requires user to rate video before publishing: hook strength (1-10), retention potential (1-10), uniqueness (1-10)
 - [ ] **APPR-08**: Ratings stored in DB linked to video record and injected into future agent context to guide improvements
 
 ## v2 Requirements
@@ -188,13 +188,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | THMB-03 | Phase 5 | Complete |
 | THMB-04 | Phase 5 | Complete |
 | THMB-05 | Phase 5 | Complete |
-| APPR-01 | Phase 6 | Pending |
-| APPR-02 | Phase 6 | Pending |
-| APPR-03 | Phase 6 | Pending |
-| APPR-04 | Phase 6 | Pending |
-| APPR-05 | Phase 6 | Pending |
-| APPR-06 | Phase 6 | Pending |
-| APPR-07 | Phase 6 | Pending |
+| APPR-01 | Phase 6 | Complete |
+| APPR-02 | Phase 6 | Complete |
+| APPR-03 | Phase 6 | Complete |
+| APPR-04 | Phase 6 | Complete |
+| APPR-05 | Phase 6 | Complete |
+| APPR-06 | Phase 6 | Complete |
+| APPR-07 | Phase 6 | Complete |
 | APPR-08 | Phase 6 | Pending |
 
 **Coverage:**

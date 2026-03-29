@@ -114,7 +114,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 06-01-PLAN.md — DB schema extensions, Flask app with routes/templates per UI-SPEC, byte-range media serving, notification helper
+- [x] 06-01-PLAN.md — DB schema extensions, Flask app with routes/templates per UI-SPEC, byte-range media serving, notification helper
 - [ ] 06-02-PLAN.md — Tests for all APPR requirements, agent context injection (ratings + feedback), orchestrator wiring
 
 ## Progress
@@ -129,4 +129,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 3. Script Agent | 3/3 | Complete   | 2026-03-27 |
 | 4. Audio & Video Production | 3/3 | Complete   | 2026-03-28 |
 | 5. SEO & Thumbnails | 2/2 | Complete   | 2026-03-28 |
-| 6. Approval Gate | 0/2 | Not started | - |
+| 6. Approval Gate | 1/2 | In Progress|  |
