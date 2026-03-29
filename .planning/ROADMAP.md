@@ -115,7 +115,7 @@ Plans:
 
 Plans:
 - [x] 06-01-PLAN.md — DB schema extensions, Flask app with routes/templates per UI-SPEC, byte-range media serving, notification helper
-- [ ] 06-02-PLAN.md — Tests for all APPR requirements, agent context injection (ratings + feedback), orchestrator wiring
+- [x] 06-02-PLAN.md — Tests for all APPR requirements, agent context injection (ratings + feedback), orchestrator wiring
 
 ## Progress
 
