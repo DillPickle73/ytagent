@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Review{% endblock %}
+
+{% block content %}
+<h1>Pending Review</h1>
+
+{% if videos %}
+  <ul style="list-style:none; margin-top:24px; display:flex; flex-direction:column; gap:12px;">
+    {% for video in videos %}
+    <li class="card" style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
+      <div>
+        <div style="font-size:16px; font-weight:600;">{{ video.topic_slug }}</div>
+        <div class="muted" style="margin-top:4px;">
+          Channel: {{ video.channel_id }} &middot; Updated {{ video.updated_at[:16].replace('T', ' ') }}
+        </div>
+      </div>
+      <a href="/review/{{ video.id }}" class="btn btn-approve" style="white-space:nowrap;">Review</a>
+    </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="card" style="margin-top:24px; text-align:center; padding:48px 24px;">
+    <h2>Nothing to review</h2>
+    <p class="muted" style="margin-top:8px; max-width:420px; margin-left:auto; margin-right:auto;">
+      Videos will appear here once the pipeline reaches the approval stage.
+      Run the orchestrator to produce new content.
+    </p>
+  </div>
+{% endif %}
+{% endblock %}

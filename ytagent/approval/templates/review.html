@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Review — {{ video.topic_slug }}{% endblock %}
+
+{% block content %}
+<h1>Review Video</h1>
+<p class="muted mt-xs">{{ video.topic_slug }} &middot; Channel: {{ video.channel_id }}</p>
+
+{% if errors %}
+  <ul class="error-list mt-md">
+    {% for err in errors %}
+      <li class="error-item">{{ err }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+<!-- APPROVE FORM wraps title, description, ratings, and approve button -->
+<form action="/approve/{{ video.id }}" method="POST" id="approve-form">
+
+  <!-- 1. Video Player (primary focal point) -->
+  <div class="mt-lg">
+    <video controls width="100%" style="max-width:540px; display:block; border-radius:8px; background:#000;">
+      <source src="/media/{{ video_media }}" type="video/mp4">
+      Your browser does not support the video tag.
+    </video>
+  </div>
+
+  <!-- 2. Title Selection -->
+  <div class="card mt-lg">
+    <label class="label">Select a title variant</label>
+    <div style="display:flex; flex-direction:column; gap:12px; margin-top:12px;">
+      {% if metadata.title_a %}
+      <label style="display:flex; align-items:flex-start; gap:12px; cursor:pointer; padding:12px; border:2px solid #3f3f3f; border-radius:8px;">
+        <input type="radio" name="selected_title" value="{{ metadata.title_a }}"
+               style="margin-top:6px; accent-color:#22c55e; width:18px; height:18px; flex-shrink:0;">
+        <span class="display">{{ metadata.title_a }}</span>
+      </label>
+      {% endif %}
+      {% if metadata.title_b %}
+      <label style="display:flex; align-items:flex-start; gap:12px; cursor:pointer; padding:12px; border:2px solid #3f3f3f; border-radius:8px;">
+        <input type="radio" name="selected_title" value="{{ metadata.title_b }}"
+               style="margin-top:6px; accent-color:#22c55e; width:18px; height:18px; flex-shrink:0;">
+        <span class="display">{{ metadata.title_b }}</span>
+      </label>
+      {% endif %}
+      {% if not metadata.title_a and not metadata.title_b %}
+      <p class="muted">No title variants available.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 3. Description -->
+  <div class="card mt-md">
+    <label class="label" for="description">Description (editable)</label>
+    <textarea id="description" name="description" rows="6" style="margin-top:8px;">{{ metadata.description or '' }}</textarea>
+  </div>
+
+  <!-- 4. Thumbnail Preview -->
+  <div class="card mt-md">
+    <label class="label">Thumbnail</label>
+    <div style="margin-top:8px;">
+      <img src="/media/{{ thumb_media }}" width="320" style="aspect-ratio:16/9; object-fit:cover; border-radius:6px; display:block; border:1px solid #3f3f3f;" alt="Thumbnail for {{ video.topic_slug }}">
+    </div>
+  </div>
+
+  <!-- 5. Script (collapsible) -->
+  <div class="card mt-md">
+    <details>
+      <summary style="cursor:pointer; font-size:14px; font-weight:600; color:#9ca3af; user-select:none;">Show script</summary>
+      <div style="margin-top:12px;">
+        {% if script.scenes %}
+          <pre style="font-size:14px; font-family:monospace; white-space:pre-wrap; color:#f5f5f5; line-height:1.6;">{% for scene in script.scenes %}{{ scene.narration }}
+{% endfor %}</pre>
+        {% elif script.narration %}
+          <pre style="font-size:14px; font-family:monospace; white-space:pre-wrap; color:#f5f5f5; line-height:1.6;">{{ script.narration }}</pre>
+        {% else %}
+          <p class="muted">No script available.</p>
+        {% endif %}
+      </div>
+    </details>
+  </div>
+
+  <!-- 6. Quality Ratings -->
+  <div class="card mt-md">
+    <h2>Quality Ratings</h2>
+    <div style="display:flex; flex-direction:column; gap:16px; margin-top:16px;">
+
+      <div>
+        <label class="label" for="rating_hook">Hook Strength</label>
+        <p class="muted mt-xs">1 = weak / 10 = instantly compelling</p>
+        <select id="rating_hook" name="rating_hook" style="margin-top:8px; width:auto; min-width:120px;">
+          <option value="">Select...</option>
+          {% for i in range(1, 11) %}
+          <option value="{{ i }}">{{ i }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="label" for="rating_retention">Retention Potential</label>
+        <p class="muted mt-xs">1 = will lose viewers / 10 = watch to end</p>
+        <select id="rating_retention" name="rating_retention" style="margin-top:8px; width:auto; min-width:120px;">
+          <option value="">Select...</option>
+          {% for i in range(1, 11) %}
+          <option value="{{ i }}">{{ i }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="label" for="rating_uniqueness">Uniqueness</label>
+        <p class="muted mt-xs">1 = generic / 10 = never seen this angle</p>
+        <select id="rating_uniqueness" name="rating_uniqueness" style="margin-top:8px; width:auto; min-width:120px;">
+          <option value="">Select...</option>
+          {% for i in range(1, 11) %}
+          <option value="{{ i }}">{{ i }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Approve button (in approve form, in action bar) -->
+  <!-- (rendered in action bar below) -->
+
+</form>
+
+<!-- 7. Rejection Options (hidden until Reject clicked) -->
+<form action="/reject/{{ video.id }}" method="POST" id="reject-form">
+  <details id="reject-panel">
+    <summary style="display:none;"></summary>
+    <div class="card mt-md" style="border-color:#6b7280;">
+      <h2 style="color:#9ca3af;">Rejection Options</h2>
+
+      <div style="margin-top:16px;">
+        <label class="label" for="requeue_to">Re-queue to stage</label>
+        <select id="requeue_to" name="requeue_to" style="margin-top:8px;">
+          <option value="QUEUED">Re-script (start from topic)</option>
+          <option value="SCRIPTED">Re-produce (keep script)</option>
+          <option value="PRODUCED">Re-SEO (keep video, redo metadata)</option>
+        </select>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label class="label">Issues (select all that apply)</label>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="issues" value="weak_hook" style="accent-color:#22c55e;"> Weak hook
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="issues" value="bad_pacing" style="accent-color:#22c55e;"> Bad pacing
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="issues" value="wrong_tone" style="accent-color:#22c55e;"> Wrong tone
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="issues" value="poor_visuals" style="accent-color:#22c55e;"> Poor visuals
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="issues" value="seo_mismatch" style="accent-color:#22c55e;"> SEO mismatch
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label class="label" for="freetext">Additional feedback (optional)</label>
+        <textarea id="freetext" name="freetext" rows="4" style="margin-top:8px;" placeholder="Describe the issue..."></textarea>
+      </div>
+
+      <div style="margin-top:16px;">
+        <button type="submit" class="btn btn-neutral">Confirm Reject</button>
+      </div>
+    </div>
+  </details>
+</form>
+
+<!-- 8. Discard Confirmation (hidden until Discard clicked) -->
+<form action="/discard/{{ video.id }}" method="POST" id="discard-form">
+  <div id="discard-confirm" style="display:none;" class="card mt-md" style="border-color:#ef4444;">
+    <h2 style="color:#ef4444;">Permanently remove this video?</h2>
+    <p style="margin-top:8px; color:#9ca3af;">
+      This cannot be undone. The video will be removed from the pipeline.
+    </p>
+    <div style="display:flex; gap:12px; margin-top:16px;">
+      <button type="submit" class="btn btn-discard">Yes, discard</button>
+      <button type="button" class="btn btn-neutral" onclick="document.getElementById('discard-confirm').style.display='none'; document.getElementById('discard-btn').style.display='inline-flex';">Keep video</button>
+    </div>
+  </div>
+</form>
+
+<!-- 9. Action Bar (sticky bottom) -->
+<div style="position:sticky; bottom:0; background:#1a1a1a; padding:16px; border-top:1px solid #3f3f3f; margin-top:32px; margin-left:-16px; margin-right:-16px; display:flex; gap:12px; flex-wrap:wrap;">
+  <button type="submit" form="approve-form" class="btn btn-approve">Approve</button>
+  <button type="button" class="btn btn-reject" onclick="document.getElementById('reject-panel').open = true; document.getElementById('reject-panel').scrollIntoView({behavior:'smooth'});">Reject</button>
+  <button type="button" id="discard-btn" class="btn btn-discard"
+    onclick="document.getElementById('discard-confirm').style.display='block'; document.getElementById('discard-btn').style.display='none';">Discard</button>
+</div>
+
+{% endblock %}

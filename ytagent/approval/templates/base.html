@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}YTAgent{% endblock %} — YTAgent</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.5;
+      background: #1a1a1a;
+      color: #f5f5f5;
+      min-height: 100vh;
+      padding: 32px 16px 64px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Typography */
+    h1 { font-size: 20px; font-weight: 600; line-height: 1.2; }
+    h2 { font-size: 20px; font-weight: 600; line-height: 1.2; }
+    .display { font-size: 28px; font-weight: 600; line-height: 1.1; }
+    label, .label { font-size: 14px; font-weight: 600; line-height: 1.4; }
+    .muted { color: #9ca3af; font-size: 14px; }
+
+    /* Spacing helpers */
+    .mt-xs { margin-top: 4px; }
+    .mt-sm { margin-top: 8px; }
+    .mt-md { margin-top: 16px; }
+    .mt-lg { margin-top: 24px; }
+    .mt-xl { margin-top: 32px; }
+
+    /* Cards */
+    .card {
+      background: #2a2a2a;
+      border: 1px solid #3f3f3f;
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    /* Flash messages */
+    .flash-list { list-style: none; margin-bottom: 16px; }
+    .flash-item {
+      background: #22c55e;
+      color: #1a1a1a;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    /* Error messages */
+    .error-list { list-style: none; margin-bottom: 16px; }
+    .error-item {
+      color: #ef4444;
+      font-size: 14px;
+      padding: 4px 0;
+    }
+
+    /* Inputs */
+    input, textarea, select {
+      background: #2a2a2a;
+      border: 1px solid #3f3f3f;
+      color: #f5f5f5;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 16px;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid #22c55e;
+      outline-offset: 1px;
+    }
+    textarea { resize: vertical; width: 100%; }
+    select { width: 100%; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-approve { background: #22c55e; color: #1a1a1a; }
+    .btn-reject  { background: #6b7280; color: #f5f5f5; }
+    .btn-discard { background: #ef4444; color: #f5f5f5; }
+    .btn-neutral { background: #6b7280; color: #f5f5f5; }
+    .btn:hover { opacity: 0.9; }
+
+    /* Page nav */
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .nav-brand {
+      font-size: 14px;
+      font-weight: 600;
+      color: #9ca3af;
+      text-decoration: none;
+    }
+    .nav-brand:hover { color: #f5f5f5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a href="/" class="nav-brand">YTAgent / Approval</a>
+    </nav>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <ul class="flash-list">
+          {% for msg in messages %}
+            <li class="flash-item">{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>
