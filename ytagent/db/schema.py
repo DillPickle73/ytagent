@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS videos (
     state       TEXT    NOT NULL DEFAULT 'QUEUED',
     retry_count INTEGER NOT NULL DEFAULT 0,
     error       TEXT,
+    selected_title TEXT,
     created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 )"""
@@ -74,6 +75,28 @@ CREATE TABLE IF NOT EXISTS visual_log (
     FOREIGN KEY (video_id) REFERENCES videos(id)
 )"""
 
+CREATE_VIDEO_RATINGS = """
+CREATE TABLE IF NOT EXISTS video_ratings (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    video_id         INTEGER NOT NULL REFERENCES videos(id),
+    channel_id       TEXT    NOT NULL,
+    rating_hook      INTEGER NOT NULL CHECK (rating_hook BETWEEN 1 AND 10),
+    rating_retention INTEGER NOT NULL CHECK (rating_retention BETWEEN 1 AND 10),
+    rating_uniqueness INTEGER NOT NULL CHECK (rating_uniqueness BETWEEN 1 AND 10),
+    ts               TEXT    NOT NULL DEFAULT (datetime('now'))
+)"""
+
+CREATE_REJECTION_FEEDBACK = """
+CREATE TABLE IF NOT EXISTS rejection_feedback (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    video_id   INTEGER NOT NULL REFERENCES videos(id),
+    channel_id TEXT    NOT NULL,
+    requeue_to TEXT    NOT NULL,
+    issues     TEXT,
+    freetext   TEXT,
+    ts         TEXT    NOT NULL DEFAULT (datetime('now'))
+)"""
+
 
 def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
     """Initialize SQLite database with all 6 tables and WAL mode enabled."""
@@ -91,6 +114,8 @@ def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
         CREATE_TOPIC_HISTORY,
         CREATE_QUOTA_USAGE,
         CREATE_VISUAL_LOG,
+        CREATE_VIDEO_RATINGS,
+        CREATE_REJECTION_FEEDBACK,
     ]:
         conn.execute(stmt)
     conn.commit()

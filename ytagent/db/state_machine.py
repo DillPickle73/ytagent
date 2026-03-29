@@ -23,7 +23,7 @@ TRANSITIONS: dict[PipelineState, list[PipelineState]] = {
     PipelineState.PRODUCED:         [PipelineState.SEO_DONE, PipelineState.FAILED_SEO],
     PipelineState.SEO_DONE:         [PipelineState.PENDING_APPROVAL],
     PipelineState.PENDING_APPROVAL: [PipelineState.APPROVED, PipelineState.REJECTED, PipelineState.DISCARDED],
-    PipelineState.REJECTED:         [PipelineState.QUEUED],
+    PipelineState.REJECTED:         [PipelineState.QUEUED, PipelineState.SCRIPTED, PipelineState.PRODUCED],
     PipelineState.FAILED_SCRIPT:    [PipelineState.QUEUED],
     PipelineState.FAILED_PRODUCTION:[PipelineState.SCRIPTED],
     PipelineState.FAILED_SEO:       [PipelineState.PRODUCED],
