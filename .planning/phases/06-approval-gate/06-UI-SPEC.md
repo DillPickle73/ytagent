@@ -140,7 +140,7 @@ Single-scroll page. Vertical stack, top to bottom:
 
 ### Discard flow
 1. User clicks "Discard".
-2. Confirmation: inline confirmation text replaces button area — "This permanently removes the video. Confirm discard?" with "Yes, discard" (destructive) and "Cancel" (neutral) buttons. No modal, no alert().
+2. Confirmation: inline confirmation text replaces button area — "This permanently removes the video. Confirm discard?" with "Yes, discard" (destructive) and "Keep video" (neutral) buttons. No modal, no alert().
 3. User clicks "Yes, discard".
 4. Server sets DISCARDED state, redirects to queue with flash message "Video discarded."
 
@@ -157,7 +157,7 @@ Single-scroll page. Vertical stack, top to bottom:
 | Discard confirmation heading | "Permanently remove this video?" |
 | Discard confirmation body | "This cannot be undone. The video will be removed from the pipeline." |
 | Discard confirm button | "Yes, discard" |
-| Discard cancel button | "Cancel" |
+| Discard cancel button | "Keep video" |
 | Queue page heading | "Pending Review" |
 | Queue empty state heading | "Nothing to review" |
 | Queue empty state body | "Videos will appear here once the pipeline reaches the approval stage. Run the orchestrator to produce new content." |
