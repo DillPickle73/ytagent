@@ -53,13 +53,15 @@ Exceptions: Touch targets for approve/reject/discard buttons set to min-height 4
 | Body | 16px | 400 | 1.5 |
 | Label | 14px | 600 | 1.4 |
 | Heading | 20px | 600 | 1.2 |
-| Display | 28px | 700 | 1.1 |
+| Display | 28px | 600 | 1.1 |
 
 **Notes:**
 - Body (16px/400) used for: description textarea, script text, feedback free-text.
 - Label (14px/600) used for: form field labels, rating dimension names, section headers within cards.
 - Heading (20px/600) used for: page section titles ("Review Video", "Quality Ratings", "Queue").
-- Display (28px/700) used for: video title variants rendered as selectable options.
+- Display (28px/600) used for: video title variants rendered as selectable options. Size difference from Heading (28px vs 20px) provides hierarchy without a third weight.
+
+**Weight inventory: 2 weights only — 400 (body) and 600 (all other roles).**
 
 ---
 
@@ -93,8 +95,10 @@ Destructive (#ef4444 red) reserved for:
 
 ### Queue View (index page — `/`)
 
+**Primary focal point: the list of pending video items; all page chrome (heading, empty state) is subordinate to that list.**
+
 Single-column list. Each queue item shows:
-- Video topic slug (display weight 700, 16px)
+- Video topic slug (display weight 600, 16px)
 - Time in PENDING_APPROVAL state (muted, 14px)
 - "Review" link button (accent color, right-aligned)
 
@@ -102,10 +106,12 @@ Empty state: shown when zero PENDING_APPROVAL videos exist.
 
 ### Review View (`/review/<video_id>`)
 
+**Primary focal point: the `<video>` element at the top of the page; all review controls, ratings, and action buttons are subordinate to it.**
+
 Single-scroll page. Vertical stack, top to bottom:
 
 1. **Video Player** — `<video>` tag with `controls`, `width="100%"`, `max-width: 540px`. Source is the local render file served via `/media/<path>` Flask route.
-2. **Title Selection** — Two `<label>` + `<input type="radio">` blocks. Each label renders the title variant at display size (28px/700). Radio selection is required before approve submits.
+2. **Title Selection** — Two `<label>` + `<input type="radio">` blocks. Each label renders the title variant at display size (28px/600). Radio selection is required before approve submits.
 3. **Description** — `<textarea rows="6">` pre-filled with generated description. Full-width. User edits are saved to metadata JSON on approve.
 4. **Thumbnail Preview** — `<img>` tag, `width="320px"`, aspect-ratio 16/9. Source served via `/media/<path>`.
 5. **Script** — `<details>` / `<summary>` collapsible (collapsed by default per D-04). Summary label: "Show script". Body: `<pre>` block with 14px monospace font for readability.
