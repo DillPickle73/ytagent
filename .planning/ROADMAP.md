@@ -111,12 +111,11 @@ Plans:
   3. User must rate hook strength, retention potential, and uniqueness (each 1-10) before approving, and these ratings are stored in the DB linked to the video record
   4. Stored ratings are injected into future agent context (script agent, SEO agent) to guide quality improvements over time
   5. Desktop notification (plyer popup with terminal bell fallback) alerts the user when a video is ready for review
-**Plans**: TBD
-**UI hint**: yes
+**Plans**: 2 plans
 
 Plans:
-- [ ] 06-01: TBD
-- [ ] 06-02: TBD
+- [ ] 06-01-PLAN.md — DB schema extensions, Flask app with routes/templates per UI-SPEC, byte-range media serving, notification helper
+- [ ] 06-02-PLAN.md — Tests for all APPR requirements, agent context injection (ratings + feedback), orchestrator wiring
 
 ## Progress
 
