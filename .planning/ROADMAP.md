@@ -129,4 +129,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 | 3. Script Agent | 3/3 | Complete   | 2026-03-27 |
 | 4. Audio & Video Production | 3/3 | Complete   | 2026-03-28 |
 | 5. SEO & Thumbnails | 2/2 | Complete   | 2026-03-28 |
-| 6. Approval Gate | 1/2 | In Progress|  |
+| 6. Approval Gate | 2/2 | In Progress|  |
