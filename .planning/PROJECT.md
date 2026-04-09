@@ -2,11 +2,21 @@
 
 ## What This Is
 
-A fully autonomous Python-based multi-agent system that runs a faceless AI-generated documentary YouTube channel. The system handles the complete local pipeline from trending topic research through script writing, video production, SEO optimization, and human approval -- built for YouTube Shorts at $0 operating cost in fallback mode.
+A fully autonomous Python-based multi-agent system that runs a faceless AI-generated documentary YouTube channel. The system handles the complete local pipeline from trending topic research through script writing, AI video production, SEO optimization, and human approval -- built for YouTube Shorts with fully local inference (Gemma 4 for LLM, LTX-2 for video generation) at $0 operating cost.
 
 ## Core Value
 
 The system must produce content that YouTube's algorithm treats as authentic, human-directed content -- not AI slop. YouTube compliance and content quality are non-negotiable; every design decision prioritizes channel longevity over output volume.
+
+## Current Milestone: v2.0 Local-First Pipeline
+
+**Goal:** Migrate the entire agent pipeline from cloud APIs (Anthropic Claude + fal.ai) to fully local inference (Gemma 4 via LM Studio + LTX-2 via wan2gp), achieving $0 production cost with AI-quality video output.
+
+**Target features:**
+- LLM backend migration: Replace Anthropic SDK with OpenAI-compatible SDK targeting LM Studio (Gemma 4), using structured output (JSON Schema) instead of tool_use
+- AI video clip generation: Replace static Pillow/FLUX.1 stills with LTX-2 video clips via wan2gp Python API
+- Sequential VRAM orchestration: Automated model handoff between Gemma 4 and LTX-2
+- Config & dependency updates: New config sections, updated deps, 720x1280 resolution
 
 ## Current State
 
@@ -49,7 +59,10 @@ The full local pipeline works end-to-end in mock/fallback mode:
 - [ ] Analytics agent with pre-YPP and post-YPP modes
 - [ ] Competitor analyst agent (weekly reports)
 - [ ] Performance feedback loop (after 10 videos, insights feed back into agents)
-- [ ] fal.ai Kling integration for AI-generated video clips (production mode)
+- [ ] wan2gp/LTX-2 integration for AI-generated video clips (local production mode)
+- [ ] LM Studio/Gemma 4 backend replacing Anthropic Claude for all LLM tasks
+- [ ] Sequential VRAM orchestration (LLM tasks → video generation handoff)
+- [ ] Resolution migration to 720x1280 for local video generation
 
 ### Out of Scope
 
@@ -98,6 +111,10 @@ The full local pipeline works end-to-end in mock/fallback mode:
 | Combined SEO+Thumbnail agent | One Claude call for all metadata + thumbnail prompt | Good -- reduced API cost |
 | Multi-channel from day one | All agents accept channel_id, DB scoped, files namespaced | Good -- no refactoring needed later |
 | tool_use for structured output | Claude returns JSON via tool_use, not free-form text | Good -- reliable parsing |
+| Local-first LLM (v2.0) | Gemma 4 via LM Studio replaces Anthropic Claude; $0 cost, no API keys needed | Pending |
+| Local video generation (v2.0) | LTX-2 via wan2gp replaces fal.ai Kling; local GPU, $0 cost | Pending |
+| Structured output over tool_use (v2.0) | JSON Schema via response_format more reliable than function calling on local models | Pending |
+| Sequential VRAM (v2.0) | Run LLM tasks first, unload, then video generation; avoids OOM on consumer GPUs | Pending |
 
 ## Evolution
 
@@ -117,4 +134,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-31 after v1.0 milestone completion*
+*Last updated: 2026-04-08 after v2.0 milestone start*

@@ -1,30 +1,32 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: MVP
-status: v1.0 shipped, preparing next milestone
-stopped_at: Milestone v1.0 archived
-last_updated: "2026-03-31T22:00:00.000Z"
+milestone: v2.0
+milestone_name: Local-First Pipeline
+status: defining requirements
+stopped_at: null
+last_updated: "2026-04-08T00:00:00.000Z"
 progress:
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 16
-  completed_plans: 16
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-31)
+See: .planning/PROJECT.md (updated 2026-04-08)
 
 **Core value:** Produce content that YouTube's algorithm treats as authentic, human-directed content -- not AI slop
-**Current focus:** Planning next milestone
+**Current focus:** Defining requirements for v2.0 Local-First Pipeline
 
 ## Current Position
 
-Milestone: v1.0 shipped
-Next: Run `/gsd:new-milestone` to start v2.0
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-08 — Milestone v2.0 started
 
 ## Performance Metrics
 
