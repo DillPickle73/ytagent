@@ -77,30 +77,30 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| LLM-01 | — | Pending |
-| LLM-02 | — | Pending |
-| LLM-03 | — | Pending |
-| LLM-04 | — | Pending |
-| LLM-05 | — | Pending |
-| LLM-06 | — | Pending |
-| VIDG-01 | — | Pending |
-| VIDG-02 | — | Pending |
-| VIDG-03 | — | Pending |
-| VIDG-04 | — | Pending |
-| VIDG-05 | — | Pending |
-| VRAM-01 | — | Pending |
-| VRAM-02 | — | Pending |
-| VRAM-03 | — | Pending |
-| CONF-01 | — | Pending |
-| CONF-02 | — | Pending |
-| CONF-03 | — | Pending |
-| CONF-04 | — | Pending |
+| LLM-01 | Phase 7 | Pending |
+| LLM-02 | Phase 7 | Pending |
+| LLM-03 | Phase 7 | Pending |
+| LLM-04 | Phase 7 | Pending |
+| LLM-05 | Phase 7 | Pending |
+| LLM-06 | Phase 7 | Pending |
+| CONF-01 | Phase 7 | Pending |
+| CONF-03 | Phase 7 | Pending |
+| CONF-04 | Phase 7 | Pending |
+| VIDG-01 | Phase 8 | Pending |
+| VIDG-02 | Phase 8 | Pending |
+| VIDG-03 | Phase 8 | Pending |
+| VIDG-04 | Phase 8 | Pending |
+| VIDG-05 | Phase 8 | Pending |
+| CONF-02 | Phase 8 | Pending |
+| VRAM-01 | Phase 9 | Pending |
+| VRAM-02 | Phase 9 | Pending |
+| VRAM-03 | Phase 9 | Pending |
 
 **Coverage:**
 - v2.0 requirements: 18 total
-- Mapped to phases: 0
-- Unmapped: 18 ⚠️
+- Mapped to phases: 18
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-04-08*
-*Last updated: 2026-04-08 after initial definition*
+*Last updated: 2026-04-08 after roadmap creation*

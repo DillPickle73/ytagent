@@ -3,6 +3,7 @@
 ## Milestones
 
 - v1.0 MVP -- Phases 1-6 (shipped 2026-03-31) | [Archive](milestones/v1.0-ROADMAP.md)
+- v2.0 Local-First Pipeline -- Phases 7-9 (in progress)
 
 ## Phases
 
@@ -18,6 +19,52 @@
 
 </details>
 
+### v2.0 Local-First Pipeline (In Progress)
+
+**Milestone Goal:** Migrate the entire agent pipeline from cloud APIs to fully local inference (Gemma 4 via LM Studio + LTX-2 via wan2gp), achieving $0 production cost with AI-quality video output.
+
+- [ ] **Phase 7: LLM Backend Migration** - Replace Anthropic SDK with OpenAI-compatible SDK targeting LM Studio, migrate structured output to JSON Schema
+- [ ] **Phase 8: wan2gp Video Clip Integration** - New wan2gp client, ProductionAgent rewrite for LTX-2 video clips, Pillow fallback preserved
+- [ ] **Phase 9: VRAM Orchestration & Integration** - Sequential model handoff, automated unload between LLM and video generation, end-to-end pipeline test
+
+## Phase Details
+
+### Phase 7: LLM Backend Migration
+**Goal**: All agents use local Gemma 4 via LM Studio with no cloud API dependency
+**Depends on**: Phase 6 (v1.0 complete)
+**Requirements**: LLM-01, LLM-02, LLM-03, LLM-04, LLM-05, LLM-06, CONF-01, CONF-03, CONF-04
+**Success Criteria** (what must be TRUE):
+  1. Running `YTAGENT_MOCK=1 python run.py` completes script + SEO generation without any Anthropic SDK import errors or API calls
+  2. ScriptAgent and SeoThumbnailAgent return correctly-structured JSON objects parsed from response_format output (not tool_use)
+  3. Cost tracker logs $0.00 with token counts for every LLM call
+  4. BaseAgent retries automatically on connection errors and timeouts from the OpenAI SDK
+  5. LM Studio URL and model name are configurable in config.yaml without code changes
+**Plans**: TBD
+**UI hint**: no
+
+### Phase 8: wan2gp Video Clip Integration
+**Goal**: ProductionAgent generates real LTX-2 video clips via wan2gp and falls back to Pillow stills when wan2gp is unavailable
+**Depends on**: Phase 7
+**Requirements**: VIDG-01, VIDG-02, VIDG-03, VIDG-04, VIDG-05, CONF-02
+**Success Criteria** (what must be TRUE):
+  1. When wan2gp is available, ProductionAgent generates one ~10s video clip per script line and concatenates them into a 720x1280 portrait Short
+  2. When wan2gp is unavailable (USE_AI_VIDEO=False or server down), pipeline falls back to Pillow stills and completes at $0
+  3. Final assembled video plays correctly in the Flask approval UI with captions, SFX intro, and CTA outro intact
+  4. wan2gp session connects, generates, and closes cleanly with no leaked processes or GPU handles
+**Plans**: TBD
+**UI hint**: no
+
+### Phase 9: VRAM Orchestration & Integration
+**Goal**: Full pipeline runs end-to-end with sequential VRAM handoff -- LLM tasks complete first, model unloads, then video generation starts
+**Depends on**: Phase 8
+**Requirements**: VRAM-01, VRAM-02, VRAM-03
+**Success Criteria** (what must be TRUE):
+  1. Running a full pipeline cycle (research -> script -> SEO -> production) completes without OOM errors on a consumer GPU
+  2. Orchestrator triggers LM Studio model unload before starting wan2gp; log shows the handoff sequence
+  3. If automated unload fails, pipeline logs a warning and continues rather than crashing
+**Plans**: TBD
+**UI hint**: no
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -28,3 +75,6 @@
 | 4. Audio & Video Production | v1.0 | 3/3 | Complete | 2026-03-28 |
 | 5. SEO & Thumbnails | v1.0 | 2/2 | Complete | 2026-03-28 |
 | 6. Approval Gate | v1.0 | 2/2 | Complete | 2026-03-30 |
+| 7. LLM Backend Migration | v2.0 | 0/TBD | Not started | - |
+| 8. wan2gp Video Clip Integration | v2.0 | 0/TBD | Not started | - |
+| 9. VRAM Orchestration & Integration | v2.0 | 0/TBD | Not started | - |

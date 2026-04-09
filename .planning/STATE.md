@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Local-First Pipeline
-status: defining requirements
-stopped_at: null
+status: ready to plan
+stopped_at: Phase 7
 last_updated: "2026-04-08T00:00:00.000Z"
 progress:
-  total_phases: 0
+  total_phases: 3
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -19,18 +19,20 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-08)
 
 **Core value:** Produce content that YouTube's algorithm treats as authentic, human-directed content -- not AI slop
-**Current focus:** Defining requirements for v2.0 Local-First Pipeline
+**Current focus:** Phase 7 -- LLM Backend Migration
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-04-08 — Milestone v2.0 started
+Phase: 7 of 9 (LLM Backend Migration)
+Plan: — (not yet planned)
+Status: Ready to plan
+Last activity: 2026-04-08 — v2.0 roadmap created (Phases 7-9)
+
+Progress: [░░░░░░░░░░] 0% (v2.0)
 
 ## Performance Metrics
 
-**Velocity:**
+**Velocity (v1.0 baseline):**
 
 - Total plans completed: 16
 - Total phases: 6
@@ -38,11 +40,19 @@ Last activity: 2026-04-08 — Milestone v2.0 started
 - Commits: 109
 - Python LOC: 13,772
 
+*v2.0 metrics will populate after first plan completes*
+
 ## Accumulated Context
 
 ### Decisions
 
 See PROJECT.md Key Decisions table for full log.
+
+Recent decisions affecting current work:
+- v2.0: Local-first LLM -- Gemma 4 via LM Studio replaces Anthropic Claude; $0 cost, no API keys needed
+- v2.0: Structured output over tool_use -- JSON Schema via response_format more reliable on local models
+- v2.0: Sequential VRAM -- LLM tasks first, unload, then video generation; avoids OOM on consumer GPUs
+- v2.0: wan2gp Python API only -- Gradio API officially broken; Python API only
 
 ### Pending Todos
 
@@ -50,12 +60,12 @@ None.
 
 ### Blockers/Concerns
 
-- Kokoro TTS + espeak-ng Windows DLL path issues need hands-on validation with real deps
-- MoviePy 2.x API confirmed working in mock mode; needs real ffmpeg integration test
-- pytrends reliability is poor (Google blocks automated access) -- fallback chain built but untested live
+- wan2gp Python API docs need review before Phase 8 planning (see wan2gp_api_and_gradio_docs.md in repo root)
+- LM Studio must be running locally with Gemma 4 loaded for Phase 7 integration tests (mock mode covers unit tests)
+- Kokoro TTS + espeak-ng Windows DLL path issues carry over from v1.0 (unresolved, not blocking v2.0)
 
 ## Session Continuity
 
-Last session: 2026-03-31
-Stopped at: Milestone v1.0 archived
+Last session: 2026-04-08
+Stopped at: v2.0 roadmap created -- ready to plan Phase 7
 Resume file: None
