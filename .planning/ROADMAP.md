@@ -39,7 +39,10 @@
   3. Cost tracker logs $0.00 with token counts for every LLM call
   4. BaseAgent retries automatically on connection errors and timeouts from the OpenAI SDK
   5. LM Studio URL and model name are configurable in config.yaml without code changes
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 07-01-PLAN.md -- Config + BaseAgent migration to OpenAI SDK
+- [ ] 07-02-PLAN.md -- ScriptAgent + SeoThumbnailAgent structured output migration
 **UI hint**: no
 
 ### Phase 8: wan2gp Video Clip Integration
@@ -75,6 +78,6 @@
 | 4. Audio & Video Production | v1.0 | 3/3 | Complete | 2026-03-28 |
 | 5. SEO & Thumbnails | v1.0 | 2/2 | Complete | 2026-03-28 |
 | 6. Approval Gate | v1.0 | 2/2 | Complete | 2026-03-30 |
-| 7. LLM Backend Migration | v2.0 | 0/TBD | Not started | - |
+| 7. LLM Backend Migration | v2.0 | 0/2 | Planning | - |
 | 8. wan2gp Video Clip Integration | v2.0 | 0/TBD | Not started | - |
 | 9. VRAM Orchestration & Integration | v2.0 | 0/TBD | Not started | - |
