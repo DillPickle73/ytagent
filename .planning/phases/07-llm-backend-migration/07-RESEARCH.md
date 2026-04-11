@@ -484,17 +484,13 @@ def set_mock_mode(monkeypatch):
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should `cost_usd: 0.0` be kept in api_costs.json entries or dropped entirely?**
-   - What we know: D-05 says drop the field. Keeping it as 0.0 preserves backward compat.
-   - What's unclear: Whether any existing code reads `cost_usd` from the log.
-   - Recommendation: Drop the field per D-05; simpler schema.
+   - RESOLVED: Drop `cost_usd` entirely per D-05. Plan 01 Task 2 implements this — `_append_cost_log` writes only `input_tokens` and `output_tokens`, no `cost_usd` field. No existing code reads `cost_usd` from the log (grep confirmed).
 
 2. **How should BaseAgent receive the config for lm_studio_url/model?**
-   - What we know: Currently `BaseAgent.__init__` takes only `channel_id`. ScriptAgent and SeoThumbnailAgent already receive `config` and set `self.model` manually.
-   - What's unclear: Whether to change BaseAgent's signature or have subclasses pass url/model as explicit args.
-   - Recommendation: Pass `lm_studio_url` and `lm_studio_model` as constructor params to BaseAgent; subclasses extract from config and pass through. Avoids circular dependency.
+   - RESOLVED: Pass `config=None` as optional param to `BaseAgent.__init__`; subclasses forward their config object. When config is None, BaseAgent uses hardcoded defaults (`http://localhost:1234/v1`, `gemma-4`). Plan 01 Task 2 implements this.
 
 ---
 

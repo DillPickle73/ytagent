@@ -38,15 +38,15 @@ created: 2026-04-10
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 07-01-01 | 01 | 1 | LLM-01 | — | N/A | unit | `pytest tests/agents/test_base.py::test_client_uses_lm_studio_url -x` | ❌ W0 | ⬜ pending |
-| 07-01-02 | 01 | 1 | LLM-04 | — | N/A | unit | `pytest tests/agents/test_base.py::test_mock_mode_env_var -x` | ❌ W0 | ⬜ pending |
-| 07-01-03 | 01 | 1 | LLM-05 | — | N/A | unit | `pytest tests/agents/test_base.py::test_retry_logic -x` | ✅ (needs update) | ⬜ pending |
-| 07-01-04 | 01 | 1 | LLM-06 | — | N/A | unit | `pytest tests/agents/test_base.py::test_cost_log -x` | ✅ (needs update) | ⬜ pending |
+| 07-01-01 | 01 | 1 | CONF-01 | — | N/A | unit | `pytest tests/config/test_loader.py -x` | ✅ (needs update) | ⬜ pending |
+| 07-01-02 | 01 | 1 | CONF-03 | — | N/A | manual | inspect `requirements.txt` | — | ⬜ pending |
+| 07-01-03 | 01 | 1 | CONF-04 | — | N/A | manual | inspect `.env.example` | — | ⬜ pending |
+| 07-01-04 | 01 | 1 | LLM-01 | — | N/A | unit | `pytest tests/agents/test_base.py::test_client_uses_lm_studio_url -x` | ❌ W0 | ⬜ pending |
+| 07-01-05 | 01 | 1 | LLM-04 | — | N/A | unit | `pytest tests/agents/test_base.py::test_mock_mode_env_var -x` | ❌ W0 | ⬜ pending |
+| 07-01-06 | 01 | 1 | LLM-05 | — | N/A | unit | `pytest tests/agents/test_base.py::test_retry_logic -x` | ✅ (needs update) | ⬜ pending |
+| 07-01-07 | 01 | 1 | LLM-06 | — | N/A | unit | `pytest tests/agents/test_base.py::test_cost_log -x` | ✅ (needs update) | ⬜ pending |
 | 07-02-01 | 02 | 2 | LLM-02 | — | N/A | unit | `pytest tests/agents/test_script.py -x -k mock` | ✅ (needs update) | ⬜ pending |
 | 07-02-02 | 02 | 2 | LLM-03 | — | N/A | unit | `pytest tests/agents/test_seo_thumbnail.py -x -k mock` | ✅ (needs update) | ⬜ pending |
-| 07-03-01 | 03 | 1 | CONF-01 | — | N/A | unit | `pytest tests/config/test_loader.py -x` | ✅ (needs update) | ⬜ pending |
-| 07-03-02 | 03 | 1 | CONF-03 | — | N/A | manual | inspect `requirements.txt` | — | ⬜ pending |
-| 07-03-03 | 03 | 1 | CONF-04 | — | N/A | manual | inspect `.env.example` | — | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
