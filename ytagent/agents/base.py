@@ -4,8 +4,8 @@ import time
 from pathlib import Path
 from datetime import datetime
 from loguru import logger
-from anthropic import (
-    Anthropic,
+from openai import (
+    OpenAI,
     RateLimitError,
     InternalServerError,
     APIConnectionError,
@@ -13,40 +13,42 @@ from anthropic import (
 )
 
 RETRYABLE = (RateLimitError, InternalServerError, APIConnectionError, APITimeoutError)
-BACKOFF = [2, 4, 8]  # seconds per D-11
-
-# NOTE: Cost rates below are approximate for claude-sonnet-4-5 as of 2025.
-# Verify actual rates at https://www.anthropic.com/pricing at billing time.
-_COST_INPUT_PER_TOKEN = 3.0 / 1_000_000
-_COST_OUTPUT_PER_TOKEN = 15.0 / 1_000_000
+BACKOFF = [2, 4, 8]
 
 
 class BaseAgent:
     """Base class for all YTAgent pipeline agents.
 
     Provides:
-    - Auto-mock mode when ANTHROPIC_API_KEY is not set (returns fixture response)
+    - Mock mode activated via YTAGENT_MOCK=1 env var (returns fixture response)
+    - OpenAI-compatible client targeting LM Studio at configurable URL
     - Retry with exponential backoff on transient API errors (2s, 4s, 8s)
     - Per-agent loguru file sink (deduped to avoid duplicate log entries)
-    - Cost tracking appended to data/{channel_id}/logs/api_costs.json
+    - Token-only cost tracking appended to data/{channel_id}/logs/api_costs.json
     """
 
     name: str = "base"
-    model: str = "claude-sonnet-4-5"
     fixture_file: str = "base_fixture.json"
 
-    # Class-level registry of already-registered loguru sinks to prevent duplicates.
-    # Maps log file path (str) -> loguru sink id (int).
     _log_sinks: dict = {}
 
-    def __init__(self, channel_id: str = "default"):
+    def __init__(self, channel_id: str = "default", config=None):
         self.channel_id = channel_id
+        self._mock = os.getenv("YTAGENT_MOCK", "").strip() == "1"
 
-        api_key = os.getenv("ANTHROPIC_API_KEY")
-        self._mock = not bool(api_key)
-        self._client = Anthropic(api_key=api_key) if not self._mock else None
+        if not self._mock:
+            if config is not None:
+                lm_url = config.agents.lm_studio_url
+                lm_model = config.agents.lm_studio_model
+            else:
+                lm_url = "http://localhost:1234/v1"
+                lm_model = "gemma-4"
+            self._client = OpenAI(api_key="lm-studio", base_url=lm_url)
+            self.model = lm_model
+        else:
+            self._client = None
+            self.model = "mock"
 
-        # Configure per-agent loguru file sink (Pitfall 2: avoid duplicate sinks)
         log_dir = Path(f"data/{channel_id}/logs")
         log_dir.mkdir(parents=True, exist_ok=True)
         log_file = str(log_dir / f"{self.name}.log")
@@ -60,7 +62,7 @@ class BaseAgent:
 
         if self._mock:
             logger.info(
-                f"[MOCK] No API key - {self.name} will use fixture responses"
+                f"[MOCK] YTAGENT_MOCK=1 -- {self.name} will use fixture responses"
             )
 
     def call(
@@ -69,7 +71,7 @@ class BaseAgent:
         system: str = "",
         max_tokens: int = 1024,
     ) -> dict:
-        """Call Claude API (or return fixture in mock mode).
+        """Call LM Studio via OpenAI SDK (or return fixture in mock mode).
 
         Returns dict with 'content' (str) and 'usage' (dict with input_tokens,
         output_tokens).
@@ -79,18 +81,17 @@ class BaseAgent:
 
         for attempt, delay in enumerate(BACKOFF):
             try:
-                response = self._client.messages.create(
+                response = self._client.chat.completions.create(
                     model=self.model,
                     max_tokens=max_tokens,
-                    system=system,
-                    messages=messages,
+                    messages=[{"role": "system", "content": system}, *messages],
                 )
                 self._log_call(response)
                 return {
-                    "content": response.content[0].text,
+                    "content": response.choices[0].message.content,
                     "usage": {
-                        "input_tokens": response.usage.input_tokens,
-                        "output_tokens": response.usage.output_tokens,
+                        "input_tokens": response.usage.prompt_tokens if response.usage else 0,
+                        "output_tokens": response.usage.completion_tokens if response.usage else 0,
                     },
                 }
             except RETRYABLE as e:
@@ -113,29 +114,18 @@ class BaseAgent:
         return json.loads(fixture_path.read_text())
 
     def _log_call(self, response) -> None:
-        """Log a completed API call with token counts and cost estimate."""
-        input_cost = response.usage.input_tokens * _COST_INPUT_PER_TOKEN
-        output_cost = response.usage.output_tokens * _COST_OUTPUT_PER_TOKEN
-        total_cost = input_cost + output_cost
-
+        """Log a completed API call with token counts."""
+        in_tok = response.usage.prompt_tokens if response.usage else 0
+        out_tok = response.usage.completion_tokens if response.usage else 0
         logger.info(
-            f"[{self.name}] call complete | "
-            f"in={response.usage.input_tokens} "
-            f"out={response.usage.output_tokens} "
-            f"cost=${total_cost:.4f}"
+            f"[{self.name}] call complete | in={in_tok} out={out_tok} cost=$0.00"
         )
-        self._append_cost_log(
-            response.usage.input_tokens,
-            response.usage.output_tokens,
-            total_cost,
-        )
+        self._append_cost_log(in_tok, out_tok)
 
-    def _append_cost_log(
-        self, input_tokens: int, output_tokens: int, cost: float
-    ) -> None:
-        """Append a cost entry to data/{channel_id}/logs/api_costs.json."""
+    def _append_cost_log(self, input_tokens: int, output_tokens: int) -> None:
+        """Append a token-count entry to data/{channel_id}/logs/api_costs.json."""
         costs_path = Path(f"data/{self.channel_id}/logs/api_costs.json")
-        costs_path.parent.mkdir(parents=True, exist_ok=True)  # Pitfall 4
+        costs_path.parent.mkdir(parents=True, exist_ok=True)
 
         if costs_path.exists():
             existing = json.loads(costs_path.read_text())
@@ -149,7 +139,6 @@ class BaseAgent:
                 "channel_id": self.channel_id,
                 "input_tokens": input_tokens,
                 "output_tokens": output_tokens,
-                "cost_usd": cost,
             }
         )
 
