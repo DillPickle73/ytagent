@@ -4,8 +4,11 @@
 # Then install the rest:
 #   pip install -r requirements.txt
 
-# Claude API SDK
-anthropic>=0.39.0
+# OpenAI-compatible client (LM Studio, OpenAI, etc.)
+openai>=1.0.0
+
+# Anthropic SDK -- optional, kept for reference, not imported by pipeline
+# anthropic>=0.39.0
 
 # TTS (Kokoro + dependencies)
 kokoro>=0.9.4

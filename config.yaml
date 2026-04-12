@@ -4,8 +4,8 @@ pipeline:
   upload_cadence_per_week: 4
 
 agents:
-  script_model: "claude-opus-4-5"
-  default_model: "claude-sonnet-4-5"
+  lm_studio_url: "http://localhost:1234/v1"
+  lm_studio_model: "gemma-4"
   max_tokens: 4096
 
 video:

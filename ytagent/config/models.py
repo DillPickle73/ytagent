@@ -8,8 +8,8 @@ class PipelineConfig(BaseModel):
 
 
 class AgentsConfig(BaseModel):
-    script_model: str = "claude-opus-4-5"
-    default_model: str = "claude-sonnet-4-5"
+    lm_studio_url: str = "http://localhost:1234/v1"
+    lm_studio_model: str = "gemma-4"
     max_tokens: int = 4096
 
 
