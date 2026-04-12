@@ -41,7 +41,7 @@
   5. LM Studio URL and model name are configurable in config.yaml without code changes
 **Plans:** 2 plans
 Plans:
-- [ ] 07-01-PLAN.md -- Config + BaseAgent migration to OpenAI SDK
+- [x] 07-01-PLAN.md -- Config + BaseAgent migration to OpenAI SDK
 - [ ] 07-02-PLAN.md -- ScriptAgent + SeoThumbnailAgent structured output migration
 **UI hint**: no
 

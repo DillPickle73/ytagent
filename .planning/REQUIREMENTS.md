@@ -9,12 +9,12 @@ Requirements for local-first pipeline migration. Each maps to roadmap phases.
 
 ### LLM Backend
 
-- [ ] **LLM-01**: BaseAgent uses OpenAI-compatible SDK targeting LM Studio at configurable URL
+- [x] **LLM-01**: BaseAgent uses OpenAI-compatible SDK targeting LM Studio at configurable URL
 - [ ] **LLM-02**: ScriptAgent produces structured JSON via response_format JSON Schema (replacing tool_use)
 - [ ] **LLM-03**: SeoThumbnailAgent produces structured JSON via response_format JSON Schema (replacing tool_use)
-- [ ] **LLM-04**: Mock mode activates via YTAGENT_MOCK=1 env var (works without any running server)
-- [ ] **LLM-05**: Retry with exponential backoff on transient OpenAI SDK errors
-- [ ] **LLM-06**: Cost tracking logs $0.00 for local inference with token counts
+- [x] **LLM-04**: Mock mode activates via YTAGENT_MOCK=1 env var (works without any running server)
+- [x] **LLM-05**: Retry with exponential backoff on transient OpenAI SDK errors
+- [x] **LLM-06**: Cost tracking logs $0.00 for local inference with token counts
 
 ### Video Generation
 
@@ -32,10 +32,10 @@ Requirements for local-first pipeline migration. Each maps to roadmap phases.
 
 ### Config & Dependencies
 
-- [ ] **CONF-01**: Config model includes LM Studio settings (url, model name)
+- [x] **CONF-01**: Config model includes LM Studio settings (url, model name)
 - [ ] **CONF-02**: Config model includes wan2gp settings (root_path, model_type, resolution, frames, steps)
-- [ ] **CONF-03**: requirements.txt adds openai>=1.0.0, removes anthropic as hard dependency
-- [ ] **CONF-04**: .env template updated with LM_STUDIO_URL, WAN2GP_ROOT, YTAGENT_MOCK
+- [x] **CONF-03**: requirements.txt adds openai>=1.0.0, removes anthropic as hard dependency
+- [x] **CONF-04**: .env template updated with LM_STUDIO_URL, WAN2GP_ROOT, YTAGENT_MOCK
 
 ## Future Requirements
 
@@ -77,15 +77,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| LLM-01 | Phase 7 | Pending |
+| LLM-01 | Phase 7 | Complete |
 | LLM-02 | Phase 7 | Pending |
 | LLM-03 | Phase 7 | Pending |
-| LLM-04 | Phase 7 | Pending |
-| LLM-05 | Phase 7 | Pending |
-| LLM-06 | Phase 7 | Pending |
-| CONF-01 | Phase 7 | Pending |
-| CONF-03 | Phase 7 | Pending |
-| CONF-04 | Phase 7 | Pending |
+| LLM-04 | Phase 7 | Complete |
+| LLM-05 | Phase 7 | Complete |
+| LLM-06 | Phase 7 | Complete |
+| CONF-01 | Phase 7 | Complete |
+| CONF-03 | Phase 7 | Complete |
+| CONF-04 | Phase 7 | Complete |
 | VIDG-01 | Phase 8 | Pending |
 | VIDG-02 | Phase 8 | Pending |
 | VIDG-03 | Phase 8 | Pending |
