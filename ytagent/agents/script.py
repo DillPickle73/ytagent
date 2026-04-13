@@ -1,8 +1,9 @@
-"""ScriptAgent: generates structurally diverse YouTube Shorts scripts via Claude tool_use.
+"""ScriptAgent: generates structurally diverse YouTube Shorts scripts via LM Studio.
 
-Uses Claude's tool_use API to force structured JSON output, then validates the
-script against deterministic self-rejection rules. Logs structure choices to
-structure_log table for diversity enforcement across videos.
+Uses the OpenAI SDK's chat.completions.create with response_format json_schema to
+force structured JSON output, then validates the script against deterministic
+self-rejection rules. Logs structure choices to structure_log for diversity
+enforcement across videos.
 """
 
 import json
@@ -136,7 +137,7 @@ CONTRAST_WORDS = frozenset({
 
 
 class ScriptAgent(BaseAgent):
-    """Generates structurally diverse YouTube Shorts scripts via Claude tool_use.
+    """Generates structurally diverse YouTube Shorts scripts via LM Studio.
 
     Enforces structural diversity by avoiding the last 5 hook+narrative combos,
     rejects scripts that fail quality rules (definitions, reuse, no tension,
@@ -287,7 +288,7 @@ class ScriptAgent(BaseAgent):
         rating_context: str = "",
         rejection_context: str = "",
     ) -> dict:
-        """Call Claude with tool_use to get a structured script JSON.
+        """Call LM Studio with response_format json_schema to get a structured script JSON.
 
         Uses FIRE-informed system prompt (D-02). Retries on transient errors
         using the same BACKOFF pattern as BaseAgent.call.

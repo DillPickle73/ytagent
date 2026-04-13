@@ -1,6 +1,6 @@
 """SeoThumbnailAgent: generates SEO metadata and thumbnail for a YouTube Short.
 
-Uses Claude tool_use to produce two title variants, description, 15 tags, 3 hashtags,
+Uses LM Studio via response_format json_schema to produce two title variants, description, 15 tags, 3 hashtags,
 and a thumbnail prompt in one API call. Generates a 1280x720 thumbnail via FLUX.1-schnell
 (HuggingFace free API) with Pillow fallback for $0 dev mode.
 """
@@ -146,8 +146,9 @@ class SeoThumbnailAgent(BaseAgent):
     Mock mode: loads fixture from seo_thumbnail_fixture.json, saves to disk,
     advances state to SEO_DONE.
 
-    Live mode: calls yt-dlp for competitor context, calls Claude tool_use for
-    metadata, generates 1280x720 thumbnail via FLUX.1-schnell or Pillow fallback.
+    Live mode: calls yt-dlp for competitor context, calls LM Studio with
+    response_format json_schema for metadata, generates 1280x720 thumbnail via
+    FLUX.1-schnell or Pillow fallback.
     """
 
     name = "seo_thumbnail"
@@ -159,11 +160,9 @@ class SeoThumbnailAgent(BaseAgent):
         config: AppConfig,
         channel_id: str = "default",
     ):
-        super().__init__(channel_id=channel_id)
+        super().__init__(channel_id=channel_id, config=config)
         self.conn = conn
         self.config = config
-        # Reuse script model for SEO generation (per plan spec)
-        self.model = config.agents.script_model
 
     # ------------------------------------------------------------------
     # Public API
@@ -331,7 +330,7 @@ class SeoThumbnailAgent(BaseAgent):
         rating_context: str = "",
         rejection_context: str = "",
     ) -> dict:
-        """Call Claude tool_use to generate SEO metadata.
+        """Call LM Studio with response_format json_schema to generate SEO metadata.
 
         Per D-07/D-08: two title variants (curiosity-gap + informational).
         Uses BACKOFF/RETRYABLE from base.py, same as ScriptAgent pattern.
@@ -383,28 +382,24 @@ class SeoThumbnailAgent(BaseAgent):
         result = None
         for attempt, delay in enumerate(BACKOFF):
             try:
-                response = self._client.messages.create(
+                response = self._client.chat.completions.create(
                     model=self.model,
                     max_tokens=2000,
-                    system=system_prompt,
-                    messages=[{"role": "user", "content": user_msg}],
-                    tools=[SEO_THUMBNAIL_TOOL],
-                    tool_choice={"type": "tool", "name": "generate_seo_metadata"},
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_msg},
+                    ],
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "generate_seo_metadata",
+                            "strict": False,
+                            "schema": SEO_THUMBNAIL_TOOL["input_schema"],
+                        },
+                    },
                 )
                 self._log_call(response)
-
-                # Extract tool_use block from response
-                tool_use_block = None
-                for block in response.content:
-                    if block.type == "tool_use":
-                        tool_use_block = block
-                        break
-
-                if tool_use_block is None:
-                    raise ValueError("No tool_use block in response")
-
-                # block.input is already a dict — do NOT json.loads it
-                result = tool_use_block.input
+                result = json.loads(response.choices[0].message.content)
                 break
 
             except RETRYABLE as e:
