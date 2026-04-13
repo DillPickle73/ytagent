@@ -152,11 +152,9 @@ class ScriptAgent(BaseAgent):
         config: AppConfig,
         channel_id: str = "default",
     ):
-        super().__init__(channel_id=channel_id)
+        super().__init__(channel_id=channel_id, config=config)
         self.conn = conn
         self.config = config
-        # D-04: use script_model from config unconditionally; mock mode ignores it
-        self.model = config.agents.script_model
 
     # ------------------------------------------------------------------
     # Public API
@@ -348,28 +346,24 @@ class ScriptAgent(BaseAgent):
         result = None
         for attempt, delay in enumerate(BACKOFF):
             try:
-                response = self._client.messages.create(
+                response = self._client.chat.completions.create(
                     model=self.model,
                     max_tokens=self.config.agents.max_tokens,
-                    system=system_prompt,
-                    tools=[SCRIPT_TOOL],
-                    tool_choice={"type": "tool", "name": "generate_script"},
-                    messages=[{"role": "user", "content": user_message}],
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_message},
+                    ],
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "generate_script",
+                            "strict": False,
+                            "schema": SCRIPT_TOOL["input_schema"],
+                        },
+                    },
                 )
                 self._log_call(response)
-
-                # Extract tool_use block from response
-                tool_use_block = None
-                for block in response.content:
-                    if block.type == "tool_use":
-                        tool_use_block = block
-                        break
-
-                if tool_use_block is None:
-                    raise ValueError("No tool_use block in response")
-
-                # block.input is already a dict — do NOT json.loads it
-                result = tool_use_block.input
+                result = json.loads(response.choices[0].message.content)
                 break
 
             except RETRYABLE as e:

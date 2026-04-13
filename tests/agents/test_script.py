@@ -73,8 +73,8 @@ VALID_SCRIPT["word_count"] = sum(
 
 
 def _make_agent(conn, channel_id="test-channel"):
-    """Create a ScriptAgent in mock mode (no API key) with in-memory DB."""
-    os.environ.pop("ANTHROPIC_API_KEY", None)
+    """Create a ScriptAgent in mock mode with in-memory DB."""
+    os.environ["YTAGENT_MOCK"] = "1"
     config = AppConfig()
     return ScriptAgent(conn=conn, config=config, channel_id=channel_id)
 
