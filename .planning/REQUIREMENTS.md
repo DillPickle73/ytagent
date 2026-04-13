@@ -10,8 +10,8 @@ Requirements for local-first pipeline migration. Each maps to roadmap phases.
 ### LLM Backend
 
 - [x] **LLM-01**: BaseAgent uses OpenAI-compatible SDK targeting LM Studio at configurable URL
-- [ ] **LLM-02**: ScriptAgent produces structured JSON via response_format JSON Schema (replacing tool_use)
-- [ ] **LLM-03**: SeoThumbnailAgent produces structured JSON via response_format JSON Schema (replacing tool_use)
+- [x] **LLM-02**: ScriptAgent produces structured JSON via response_format JSON Schema (replacing tool_use)
+- [x] **LLM-03**: SeoThumbnailAgent produces structured JSON via response_format JSON Schema (replacing tool_use)
 - [x] **LLM-04**: Mock mode activates via YTAGENT_MOCK=1 env var (works without any running server)
 - [x] **LLM-05**: Retry with exponential backoff on transient OpenAI SDK errors
 - [x] **LLM-06**: Cost tracking logs $0.00 for local inference with token counts
@@ -78,8 +78,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | LLM-01 | Phase 7 | Complete |
-| LLM-02 | Phase 7 | Pending |
-| LLM-03 | Phase 7 | Pending |
+| LLM-02 | Phase 7 | Complete |
+| LLM-03 | Phase 7 | Complete |
 | LLM-04 | Phase 7 | Complete |
 | LLM-05 | Phase 7 | Complete |
 | LLM-06 | Phase 7 | Complete |

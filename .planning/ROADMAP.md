@@ -42,7 +42,7 @@
 **Plans:** 2 plans
 Plans:
 - [x] 07-01-PLAN.md -- Config + BaseAgent migration to OpenAI SDK
-- [ ] 07-02-PLAN.md -- ScriptAgent + SeoThumbnailAgent structured output migration
+- [x] 07-02-PLAN.md -- ScriptAgent + SeoThumbnailAgent structured output migration
 **UI hint**: no
 
 ### Phase 8: wan2gp Video Clip Integration
