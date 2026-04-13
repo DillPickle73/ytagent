@@ -1,6 +1,6 @@
 """Unit tests for ProductionAgent: all Phase 4 requirements (AUDO-01 through VIDP-08).
 
-All tests run in mock mode (no ANTHROPIC_API_KEY, no espeak-ng, no HF_TOKEN).
+All tests run in mock mode (YTAGENT_MOCK=1, no espeak-ng, no HF_TOKEN).
 External libraries (kokoro, whisper, moviepy) are lazy-imported inside agent methods
 and never imported directly here.
 """

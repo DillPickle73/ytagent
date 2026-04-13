@@ -45,7 +45,7 @@ class ProductionAgent(BaseAgent):
     - Scene visual images (FLUX.1 or Pillow fallback, 4 template types)
 
     Mock mode activates when:
-    - ANTHROPIC_API_KEY is not set (inherited from BaseAgent), OR
+    - YTAGENT_MOCK=1 is set (inherited from BaseAgent), OR
     - PHONEMIZER_ESPEAK_LIBRARY env var is absent/points to nonexistent DLL
 
     Plan 02 calls make_scene_visual() per script line and generate_audio() + generate_captions()

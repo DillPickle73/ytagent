@@ -72,9 +72,9 @@ FAKE_VIDEOS = [
 
 
 @pytest.fixture(autouse=True)
-def clear_api_key(monkeypatch):
-    """Ensure no Anthropic API key set so agents always run in mock mode."""
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+def force_mock_mode(monkeypatch):
+    """Force mock mode so agents never hit the live LM Studio endpoint."""
+    monkeypatch.setenv("YTAGENT_MOCK", "1")
 
 
 @pytest.fixture

@@ -15,7 +15,6 @@ class AgentUnderTest(BaseAgent):
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
     monkeypatch.setenv("YTAGENT_MOCK", "1")
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     if hasattr(BaseAgent, "_log_sinks"):
         BaseAgent._log_sinks = {}
 
