@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Local-First Pipeline
-status: verifying
-stopped_at: Completed 07-02-PLAN.md
-last_updated: "2026-04-13T01:23:48.632Z"
+status: ready
+stopped_at: Phase 07 verified PASS (live Gemma 4 smoke test + 130/130 unit tests)
+last_updated: "2026-04-13T21:00:00.000Z"
 last_activity: 2026-04-13
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 2
   completed_plans: 2
-  percent: 100
+  percent: 67
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-08)
 
 **Core value:** Produce content that YouTube's algorithm treats as authentic, human-directed content -- not AI slop
-**Current focus:** Phase 07 — llm-backend-migration
+**Current focus:** Phase 08 — wan2gp video generation (next)
 
 ## Current Position
 
-Phase: 07 (llm-backend-migration) — EXECUTING
+Phase: 07 (llm-backend-migration) — COMPLETE ✓
 Plan: 2 of 2
-Status: Phase complete — ready for verification
+Status: Verified PASS — live Gemma 4 smoke test + 130/130 unit tests
 Last activity: 2026-04-13
 
-Progress: [░░░░░░░░░░] 0% (v2.0)
+Progress: [██████░░░░] 67% (v2.0 — 2 of 3 phases complete)
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Recent decisions affecting current work:
 - v2.0: Sequential VRAM -- LLM tasks first, unload, then video generation; avoids OOM on consumer GPUs
 - v2.0: wan2gp Python API only -- Gradio API officially broken; Python API only
 - [Phase 07]: ScriptAgent and SeoThumbnailAgent migrated to OpenAI response_format json_schema against LM Studio; reuse existing input_schema dicts verbatim
+- [Phase 07 fix 2026-04-13, commit 46827b8]: Gemma 4 + LM Studio GBNF grammar engine caused repetition loops when response_format json_schema blocked the model's reasoning prefix. Dropped grammar constraint, embedded schema in system prompt, added BaseAgent._extract_json (reasoning-channel strip + brace-match). Live-verified: ScriptAgent 37.5s/539tok, SeoThumbnailAgent 22.1s/323tok, both clean JSON
 
 ### Pending Todos
 
@@ -70,6 +71,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-13T01:23:48.627Z
-Stopped at: Completed 07-02-PLAN.md
+Last session: 2026-04-13T21:00:00.000Z
+Stopped at: Phase 07 closed — verdict PASS; next up is Phase 08 (wan2gp) planning
 Resume file: None

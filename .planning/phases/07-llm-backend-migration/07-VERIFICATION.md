@@ -1,8 +1,8 @@
 ---
 phase: 07-llm-backend-migration
-verified: 2026-04-12T00:00:00Z
+verified: 2026-04-13T00:00:00Z
 status: passed
-verdict: PASS-WITH-CONCERNS
+verdict: PASS
 score: 9/9 must-haves verified
 overrides_applied: 0
 ---
@@ -309,3 +309,36 @@ To resume:
 Suggested slash command to resume: `/gsd-execute-phase 7 --gaps-only` (after writing a
 small gap-closure plan file), or just `/gsd-quick "apply the text-mode + reasoning-strip
 fix described in 07-VERIFICATION.md — handoff section"` if a plan feels like overkill.
+
+---
+
+## Resolution (2026-04-13) — verdict upgraded to PASS
+
+The text-mode + reasoning-strip fix was applied via `/gsd-quick` and committed as
+`46827b8 — fix(07): use text mode + reasoning-strip for Gemma 4 / LM Studio`.
+
+**Changes landed:**
+- `ytagent/agents/base.py` — added `_extract_json` staticmethod (reasoning-channel strip + brace-match)
+- `ytagent/agents/script.py` — embedded `SCRIPT_TOOL["input_schema"]` in system prompt, removed `response_format`, parse via `self._extract_json`
+- `ytagent/agents/seo_thumbnail.py` — same pattern with `SEO_THUMBNAIL_TOOL["input_schema"]`
+
+**Unit tests:** `pytest tests/ -x` → **130 passed in 2.98s**. Mocks sit above the OpenAI layer so the contract change is invisible to them.
+
+**Live smoke test** (Gemma 4 at `http://192.168.1.175:1234/v1`, model `google/gemma-4-26b-a4b`):
+
+| Agent | Latency | Output tokens | Result |
+|-------|---------|---------------|--------|
+| ScriptAgent._call_with_tools | 37.5s | 539 | Valid JSON: 6 lines, 95 narration words (under 145 cap), `hook_style=question`, `narrative_arc=mystery_reveal`, clean CTA |
+| SeoThumbnailAgent._call_claude | 22.1s | 323 | Valid JSON: title_a + title_b, 15 tags, description, hashtags, thumbnail_prompt + thumbnail_text |
+
+Sample output:
+- Hook: "What if a single book could hold a secret that even the world's most powerful supercomputers can't crack?"
+- title_a: "The Book Even AI Can't Decode."
+- title_b: "Inside the Unsolvable Voynich Manuscript Mystery."
+- thumbnail_text: "AI CANNOT READ THIS"
+
+No pathological repetition, no `finish_reason: length`, no `JSONDecodeError`. The brace-matcher successfully stripped Gemma 4's `<|channel>thought` reasoning prefix on both calls.
+
+**Updated verdict: PASS.** Phase 7 goal fully achieved at runtime against a live LM Studio / Gemma 4 endpoint. Phase 8 (wan2gp integration) is unblocked.
+
+_Resolved: 2026-04-13 via `/gsd-quick`_
