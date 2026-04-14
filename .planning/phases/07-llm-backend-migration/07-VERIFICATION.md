@@ -180,3 +180,132 @@ This is a runtime-environment issue, not a code defect. Phase 7 code is producti
 **PASS** — Phase 7 goal achieved at the code level. All 9 must-haves verified. 130/130 tests green. Anthropic SDK fully removed. Cleanup complete.
 
 One runtime-environment concern (LM Studio model/template mismatch) is flagged for user action before Phase 8 begins integration with the live endpoint. Mock-mode development can proceed in parallel.
+
+---
+
+## Correction (2026-04-13) — verdict downgraded to PASS-WITH-KNOWN-ISSUE
+
+The user confirmed Gemma 4 was released by Google shortly before 2026-04-13 (post my
+May 2025 knowledge cutoff). It is a **reasoning model** that emits chain-of-thought on
+a dedicated channel: `<|channel>thought\n...reasoning...<channel|>ANSWER`. This is
+legitimate Gemma 4 output, not a mislabeled model as the earlier note claimed.
+
+Re-testing exposed a **real problem** with the migrated agents when targeting Gemma 4
+via LM Studio's grammar engine. The unit tests (130/130 mock) do not catch this because
+they mock `_call_with_tools` as a whole.
+
+### Observed failure
+Running `ScriptAgent._call_with_tools` end-to-end against LM Studio at
+`http://192.168.1.175:1234/v1` with model `google/gemma-4-26b-a4b`:
+- Request: the real FIRE-model system prompt + Voynich topic + `response_format={"type":"json_schema", "json_schema":{...SCRIPT_TOOL...}}`
+- Result after ~270s / 4000 output tokens: malformed JSON — first 1–2 keys emit correctly, then degenerates into pathological repetition loops on free-text string values (e.g. `"Lotric-Lotric-Lotric-..."`, `"Contradictory-Contradictory-..."`, `"_e_e_e_e_..."`)
+- `finish_reason: length`, `json.JSONDecodeError: Unterminated string`
+
+### Why it happens
+LM Studio's grammar-constrained decoding (llama.cpp GBNF) forces the first output
+token to satisfy the JSON schema (i.e. `{`). Gemma 4 "wants" to emit the
+`<|channel>thought\n` reasoning prefix first. The grammar blocks that, forcing the
+model's hidden state into an unstable region where subsequent sampling collapses into
+n-gram repetition. Simple schemas (2–3 top-level primitive fields) can squeak through
+because there's less free-text room to degenerate; nested object arrays with long
+string fields (SCRIPT_TOOL, SEO_THUMBNAIL_TOOL) fail reliably.
+
+Attempted mitigations that **did not** fix it (verified live):
+- Anti-reasoning system prompt ("Do not reason step-by-step. Emit JSON directly.")
+- `temperature=0.0`
+- `extra_body={"reasoning_effort": "none"}` (LM Studio accepts but does not honor for Gemma 4)
+- `strict: false` (already the default in the migrated code)
+
+### The fix (validated live, not yet applied)
+Drop grammar constraint entirely and let Gemma 4 reason freely, then strip the
+reasoning channel and brace-match the outermost JSON object:
+
+1. Remove `response_format={"type":"json_schema", ...}` from both
+   `ytagent/agents/script.py:_call_with_tools` and
+   `ytagent/agents/seo_thumbnail.py:_call_llm`
+2. Embed the literal JSON schema in the system prompt so the model has explicit
+   structural guidance via context instead of grammar:
+   ```
+   Output ONLY a JSON object matching this schema exactly:
+   <json.dumps(schema, indent=2)>
+   No prose, no markdown, no code fences.
+   ```
+3. Add a shared helper in `ytagent/agents/base.py`:
+   ```python
+   @staticmethod
+   def _extract_json(text: str) -> str:
+       # Strip Gemma 4 reasoning channel
+       m = re.search(r"<channel\|>(.*)", text, re.DOTALL)
+       if m:
+           text = m.group(1)
+       # Strip fenced code blocks
+       text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.MULTILINE)
+       # Brace-match the outermost JSON object
+       start = text.find("{")
+       if start < 0:
+           return text
+       depth, in_str, esc = 0, False, False
+       for i in range(start, len(text)):
+           c = text[i]
+           if esc: esc = False; continue
+           if c == "\\": esc = True; continue
+           if c == '"': in_str = not in_str; continue
+           if in_str: continue
+           if c == "{": depth += 1
+           elif c == "}":
+               depth -= 1
+               if depth == 0:
+                   return text[start:i+1]
+       return text[start:]
+   ```
+4. In both agents, replace `json.loads(response.choices[0].message.content)` with
+   `json.loads(self._extract_json(response.choices[0].message.content))`
+5. Add one live integration test (`pytest.mark.integration`, skipped by default) that
+   hits a real LM Studio endpoint if `LM_STUDIO_URL` env var points somewhere reachable.
+   Run via `pytest -m integration` before Phase 8 ships.
+
+### Proof the fix works
+Ran against Gemma 4 live at 2026-04-13 from the orchestrator session:
+- Prompt: FIRE system prompt with schema embedded + Voynich topic
+- No `response_format`, temperature 0.3, max_tokens 4096
+- Result: **85 seconds, 1367 output tokens, clean valid JSON**
+- Script output: 5 lines (hook → setup → conflict → resolution → cta), 92 narration words (under 145 cap), `hook_style: "question"`, `narrative_arc: "mystery_reveal"`, sensible `cta_text`. The reasoning prefix `<|channel>thought\n...` was present and successfully stripped by the brace-matcher.
+
+### Unit tests will stay green
+`tests/agents/test_script.py` and `tests/agents/test_seo_thumbnail.py` both mock
+`_call_with_tools` (or its seo equivalent) as a whole via
+`monkeypatch.setattr(agent, "_call_with_tools", ...)` — see `test_script.py:146,215,235,303,340`.
+The mocking is above the OpenAI client layer, so removing `response_format` and adding
+`_extract_json` post-processing inside the real methods does not alter any mocked
+contract. Expected post-fix run: still 130/130.
+
+### Scope of fix
+- Files: `ytagent/agents/base.py`, `ytagent/agents/script.py`, `ytagent/agents/seo_thumbnail.py`
+- Optional: add `tests/integration/test_lm_studio_live.py` behind `@pytest.mark.integration`
+- Estimated effort: ~30 min in a fresh session
+- Commit message target: `fix(07): use text mode + reasoning-strip for Gemma 4 / LM Studio (complete phase 7 goal)`
+
+### Updated verdict
+**PASS-WITH-KNOWN-ISSUE.** The SDK migration is done and unit-level-verified. The
+actual goal — "all agents talk to LM Studio / Gemma 4 end-to-end" — is blocked on the
+30-minute fix described above. Phase 8 planning can proceed in parallel, but Phase 8
+execution should not begin until the fix lands and a live integration test confirms
+both ScriptAgent and SeoThumbnailAgent produce usable output against Gemma 4.
+
+---
+
+## Handoff for next session
+
+To resume:
+1. Re-read this VERIFICATION.md from top ("Correction (2026-04-13)" onward)
+2. Apply the fix in the order listed under "The fix (validated live, not yet applied)"
+3. Run `pytest tests/ -x` — must stay at 130/130
+4. Run a live end-to-end smoke test against LM Studio (endpoint: `http://192.168.1.175:1234/v1`, model: `google/gemma-4-26b-a4b`) for both agents
+5. If both agents produce valid structured output, commit the fix, update this
+   verdict to **PASS**, then run `node $HOME/.claude/get-shit-done/bin/gsd-tools.cjs state complete-phase --phase 07 --name llm-backend-migration` one more time to finalize state
+6. Phase 8 (wan2gp video generation) can then be planned — note the pre-existing
+   blocker about reviewing `wan2gp_api_and_gradio_docs.md` still stands
+
+Suggested slash command to resume: `/gsd-execute-phase 7 --gaps-only` (after writing a
+small gap-closure plan file), or just `/gsd-quick "apply the text-mode + reasoning-strip
+fix described in 07-VERIFICATION.md — handoff section"` if a plan feels like overkill.
