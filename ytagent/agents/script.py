@@ -325,7 +325,11 @@ class ScriptAgent(BaseAgent):
             "- NEVER start with a definition (e.g., 'X is a...', 'X refers to...')\n"
             "- Include contrast or tension words (but, however, secret, shocking, crisis, etc.)\n"
             "- The hook line must create immediate emotional pull\n"
-            "- CTA must invite the viewer to follow or engage\n"
+            "- CTA must invite the viewer to follow or engage\n\n"
+            "## Output Format\n"
+            "Output ONLY a JSON object matching this schema exactly:\n"
+            f"{json.dumps(SCRIPT_TOOL['input_schema'], indent=2)}\n"
+            "No prose, no markdown, no code fences.\n"
         ) + rating_context + rejection_context
 
         excluded_str = self._format_excluded(excluded)
@@ -354,17 +358,11 @@ class ScriptAgent(BaseAgent):
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_message},
                     ],
-                    response_format={
-                        "type": "json_schema",
-                        "json_schema": {
-                            "name": "generate_script",
-                            "strict": False,
-                            "schema": SCRIPT_TOOL["input_schema"],
-                        },
-                    },
                 )
                 self._log_call(response)
-                result = json.loads(response.choices[0].message.content)
+                result = json.loads(
+                    self._extract_json(response.choices[0].message.content)
+                )
                 break
 
             except RETRYABLE as e:

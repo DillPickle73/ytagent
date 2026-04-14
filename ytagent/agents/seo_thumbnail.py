@@ -354,7 +354,11 @@ class SeoThumbnailAgent(BaseAgent):
             "## Thumbnail Strategy\n"
             "- thumbnail_prompt: Dramatic, high-contrast cinematic scene. "
             "Dark atmosphere, intense lighting, photorealistic. Capture the video's core tension.\n"
-            "- thumbnail_text: 3-5 bold all-caps words that distill the hook.\n"
+            "- thumbnail_text: 3-5 bold all-caps words that distill the hook.\n\n"
+            "## Output Format\n"
+            "Output ONLY a JSON object matching this schema exactly:\n"
+            f"{json.dumps(SEO_THUMBNAIL_TOOL['input_schema'], indent=2)}\n"
+            "No prose, no markdown, no code fences.\n"
         ) + rating_context + rejection_context
 
         # Build user message with script content and competitor context
@@ -389,17 +393,11 @@ class SeoThumbnailAgent(BaseAgent):
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_msg},
                     ],
-                    response_format={
-                        "type": "json_schema",
-                        "json_schema": {
-                            "name": "generate_seo_metadata",
-                            "strict": False,
-                            "schema": SEO_THUMBNAIL_TOOL["input_schema"],
-                        },
-                    },
                 )
                 self._log_call(response)
-                result = json.loads(response.choices[0].message.content)
+                result = json.loads(
+                    self._extract_json(response.choices[0].message.content)
+                )
                 break
 
             except RETRYABLE as e:

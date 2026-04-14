@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import time
 from pathlib import Path
@@ -144,3 +145,40 @@ class BaseAgent:
 
         with open(costs_path, "w") as f:
             json.dump(existing, f, indent=2)
+
+    @staticmethod
+    def _extract_json(text: str) -> str:
+        """Strip Gemma 4 reasoning channel and brace-match outermost JSON object.
+
+        Gemma 4 emits `<|channel>thought\n...<channel|>ANSWER`. We take everything
+        after the closing channel tag, strip fenced code blocks, then brace-match
+        the outermost `{...}` while respecting string escapes.
+        """
+        m = re.search(r"<channel\|>(.*)", text, re.DOTALL)
+        if m:
+            text = m.group(1)
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.MULTILINE)
+        start = text.find("{")
+        if start < 0:
+            return text
+        depth, in_str, esc = 0, False, False
+        for i in range(start, len(text)):
+            c = text[i]
+            if esc:
+                esc = False
+                continue
+            if c == "\\":
+                esc = True
+                continue
+            if c == '"':
+                in_str = not in_str
+                continue
+            if in_str:
+                continue
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    return text[start:i + 1]
+        return text[start:]
