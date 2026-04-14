@@ -65,9 +65,12 @@ None.
 
 ### Blockers/Concerns
 
-- wan2gp Python API docs need review before Phase 8 planning (see wan2gp_api_and_gradio_docs.md in repo root)
-- LM Studio must be running locally with Gemma 4 loaded for Phase 7 integration tests (mock mode covers unit tests)
+- LM Studio must be running locally with Gemma 4 loaded for live LLM calls (mock mode covers unit tests)
 - Kokoro TTS + espeak-ng Windows DLL path issues carry over from v1.0 (unresolved, not blocking v2.0)
+
+### References
+
+- `wan2gp_api_and_gradio_docs.md` (repo root) — Phase 8 implementation reference for wan2gp Python API usage
 
 ## Session Continuity
 
