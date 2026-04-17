@@ -52,6 +52,28 @@ class ProductionConfig(BaseModel):
     hf_token_env: str = "HF_TOKEN"
 
 
+class Wan2gpConfig(BaseModel):
+    """Wan2gp / LTX-2 video generation config (CONF-02, Phase 8).
+
+    When ``enabled=False``, ProductionAgent uses the Pillow fallback regardless of
+    ``root_path``. This is the default and keeps $0 dev-mode intact.
+    """
+
+    model_config = {"extra": "forbid"}
+
+    enabled: bool = False
+    root_path: str = ""
+    model_type: str = "ltx2_distilled"
+    resolution: str = "720x1280"
+    video_length: int = 241          # frames; 241 @ 24fps ≈ 10.04s per clip
+    num_inference_steps: int = 8
+    guidance_scale: float = 3.0
+    seed: int = -1
+    output_dir: str = ""             # empty = use data/{channel_id}/renders/clips/
+    negative_prompt: str = "text, watermark, logo, subtitle, blurry, low quality"
+    generation_timeout_s: int = 180  # per-clip budget; exceed = fall back to Pillow
+
+
 class AppConfig(BaseModel):
     pipeline: PipelineConfig = PipelineConfig()
     agents: AgentsConfig = AgentsConfig()
@@ -62,3 +84,4 @@ class AppConfig(BaseModel):
     competitors: CompetitorConfig = CompetitorConfig()
     research: ResearchConfig = ResearchConfig()
     production: ProductionConfig = ProductionConfig()
+    wan2gp: Wan2gpConfig = Wan2gpConfig()

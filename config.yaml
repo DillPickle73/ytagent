@@ -38,3 +38,19 @@ research:
   dedup_window_days: 90
   dedup_overlap_threshold: 0.60
   pytrends_timeout_s: 10
+
+# wan2gp / LTX-2 video generation (Phase 8, CONF-02)
+# Set enabled=true and root_path to your local wan2gp repo clone to activate.
+# Default (enabled=false) uses Pillow fallback -- $0 dev mode.
+wan2gp:
+  enabled: false
+  root_path: ""
+  model_type: "ltx2_distilled"
+  resolution: "720x1280"
+  video_length: 241
+  num_inference_steps: 8
+  guidance_scale: 3.0
+  seed: -1
+  output_dir: ""
+  negative_prompt: "text, watermark, logo, subtitle, blurry, low quality"
+  generation_timeout_s: 180
