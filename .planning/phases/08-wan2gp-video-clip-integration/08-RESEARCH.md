@@ -694,27 +694,23 @@ def _ensure_portrait_resolution(self, wan2gp_root: str) -> None:
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED BY WAVE 0 GATES)
 
-1. **Exact settings dict key names**
+1. **Exact settings dict key names** — RESOLVED: 08-01 Task 1 reads `{WAN2GP_ROOT}/defaults/ltx2_distilled.json` as a blocking decision checkpoint and records the canonical key names in `08-SETTINGS-SCHEMA.md` before Wave 1 proceeds.
    - What we know: `submit_task(settings: dict)` exists; Gradio UI param names are documented
    - What's unclear: Whether the Python API dict uses identical keys (e.g., `"video_length"` vs `"num_frames"`) or a different schema
-   - Recommendation: Read `{WAN2GP_ROOT}/defaults/ltx2_distilled.json` immediately after cloning; make this a Wave 0 task in the plan
 
-2. **Python 3.11 compatibility**
+2. **Python 3.11 compatibility** — RESOLVED: 08-01 Task 2 runs `python -c "import sys; sys.path.insert(0, WAN2GP_ROOT); from shared.api import init"` in the YTAgent venv as a blocking decision checkpoint. If it fails, the phase halts for a subprocess-pivot decision before any Wave 1 code is written.
    - What we know: wan2gp INSTALLATION.md targets 3.10.9; many packages (torch) work on 3.11
    - What's unclear: Whether wan2gp itself has 3.11-specific issues
-   - Recommendation: Test `python -c "import sys; sys.path.insert(0, WAN2GP_ROOT); from shared.api import init"` in the YTAgent venv as a Wave 0 gate
 
-3. **Generation time budget**
+3. **Generation time budget** — RESOLVED: accepted as runtime risk; 08-02 Task 1 adds `generation_timeout_s: int = 180` to `Wan2gpConfig` so per-clip budget is enforced at runtime, and 08-04 Task 3 (manual GPU smoke) measures real generation time on the user's hardware before the phase closes.
    - What we know: distilled model is "1-2 steps"; community reports 30-90s per clip
    - What's unclear: Generation time on the user's specific GPU for 241-frame 720x1280 clips
-   - Recommendation: Time the first clip generation; if >120s/clip and 5 clips needed, total ~10min may be too slow — consider reducing `video_length` to 121 frames (5s) and adjusting script line duration
 
-4. **wan2gp and YTAgent venv compatibility**
+4. **wan2gp and YTAgent venv compatibility** — RESOLVED: gated by 08-01 Task 2 (same import probe). If the shared venv fails, the subprocess-integration pivot is the documented escalation path in 08-01 Task 2's `<on-fail>` block.
    - What we know: wan2gp needs torch, transformers, and video-specific deps; YTAgent has its own torch install
    - What's unclear: Whether both can share a single venv or require separate envs (the latter would mean subprocess-based integration instead of in-process)
-   - Recommendation: Attempt shared venv first; if dependency conflicts arise, escalate to user for decision
 
 ---
 
