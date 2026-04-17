@@ -11,7 +11,7 @@ A fully autonomous Python-based multi-agent system that runs a faceless AI-gener
 
 - **YouTube API quota**: 10,000 units/day. uploads = 1,600 units each. Max ~6 uploads/day. Managed by quota_tracker.py
 - **Python version**: >=3.10, <3.13 (Kokoro TTS requirement)
-- **Video format**: 1080x1920 (9:16), ≤60 seconds for Shorts algorithm boost
+- **Video format**: 720x1280 (9:16), ≤60 seconds for Shorts algorithm boost
 - **Script length**: ≤145 words narration (55s at 160 WPM, leaving 5s for intro/outro)
 - **Cost**: Dev/testing must be $0 (MoviePy fallback, no AI video). Production: ~$1.74/video for AI clips
 - **Upload cadence**: 3-4 Shorts/week max. No aggressive daily posting from new channel

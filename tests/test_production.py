@@ -170,7 +170,7 @@ def test_visual_log_tracks_template(agent, db):
 
 
 def test_generate_pillow_fallback_creates_image(agent, tmp_path):
-    """VIDP-04: Pillow fallback generates 1080x1920 PNG for all 4 template types."""
+    """VIDP-04/VIDG-05: Pillow fallback generates 720x1280 PNG for all 4 template types."""
     from PIL import Image
 
     for tt in ["gradient_text", "ken_burns", "data_viz", "abstract"]:
@@ -179,8 +179,8 @@ def test_generate_pillow_fallback_creates_image(agent, tmp_path):
         assert out_path.exists(), f"Pillow fallback must create file for {tt!r}"
         assert out_path.stat().st_size > 0, f"Pillow fallback file must not be empty for {tt!r}"
         img = Image.open(out_path)
-        assert img.size == (1080, 1920), (
-            f"Pillow fallback for {tt!r} must be 1080x1920, got {img.size}"
+        assert img.size == (720, 1280), (
+            f"Pillow fallback for {tt!r} must be 720x1280 (VIDG-05), got {img.size}"
         )
 
 

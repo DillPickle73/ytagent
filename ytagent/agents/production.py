@@ -313,7 +313,7 @@ class ProductionAgent(BaseAgent):
         """
         from PIL import Image, ImageDraw, ImageFont
 
-        W, H = 1080, 1920
+        W, H = 720, 1280   # VIDG-05: LTX-2 native portrait; was 1080x1920 pre-Phase-8
         img = Image.new("RGB", (W, H), (0, 0, 0))
         draw = ImageDraw.Draw(img)
 
