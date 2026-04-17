@@ -688,9 +688,11 @@ def _ensure_portrait_resolution(self, wan2gp_root: str) -> None:
 | A4 | `session.close()` fully releases CUDA context with no orphaned handles | Session Lifecycle | GPU VRAM leak between videos; OOM on second run |
 | A5 | `"720x1280"` works as a settings dict value without needing resolutions.json pre-creation when using the Python API (not the Gradio UI) | Resolution section | ValueError from wan2gp if resolution not registered |
 | A6 | Prompt format conventions for LTX-2 (cinematic documentary style) produce usable B-roll | LTX-2 Knobs | Poor quality clips; need prompt tuning before production use |
-| A7 | wan2gp Python 3.11 compatibility (official guide targets 3.10.9) | Environment Availability | ImportError or runtime error in 3.11 environment |
+| A7 | wan2gp can be imported in the YTAgent venv (shared-venv architecture) | Environment Availability | ImportError or hard version conflict forces subprocess pivot |
 
-**If A1 is wrong** (highest risk): read `defaults/ltx2_distilled.json` in the cloned repo and adjust key names. This is the first thing to do after cloning.
+**A7 STATUS: FALSIFIED (2026-04-16).** 08-01 Task 2 import probe produced verdict `version-conflict`: wan2gp pins `moviepy==1.0.3` while YTAgent requires `moviepy>=2.0` (incompatible rewrites). The wan2gp conda env at `C:\Users\antps\miniconda3\envs\wan2gp\python.exe` imports `shared.api` cleanly. **Architectural resolution: subprocess pivot** — `Wan2gpClient` spawns the wan2gp-env interpreter as a persistent worker and communicates via line-delimited JSON IPC. In-process `sys.path.insert` + `from shared.api import init` in any example below is OBSOLETE; see "Architectural Pivot Record" section and `08-VENV-COMPAT.md` for the verdict and `08-03-PLAN.md` for the subprocess implementation. A1 (settings dict keys) is retained — the key names are unchanged by the pivot because the worker re-serializes the same dict to `session.run_task()` on the wan2gp side.
+
+**If A1 is wrong** (highest risk): read `defaults/ltx2_distilled.json` in the cloned repo and adjust key names. This is the first thing to do after cloning. (Status 2026-04-16: READ and recorded in `08-SETTINGS-SCHEMA.md` — `model` is an OBJECT literal, not a string; optional keys `resolution`, `guidance_scale`, `seed`, `negative_prompt` are absent from defaults but overridable.)
 
 ---
 
@@ -700,17 +702,64 @@ def _ensure_portrait_resolution(self, wan2gp_root: str) -> None:
    - What we know: `submit_task(settings: dict)` exists; Gradio UI param names are documented
    - What's unclear: Whether the Python API dict uses identical keys (e.g., `"video_length"` vs `"num_frames"`) or a different schema
 
-2. **Python 3.11 compatibility** — RESOLVED: 08-01 Task 2 runs `python -c "import sys; sys.path.insert(0, WAN2GP_ROOT); from shared.api import init"` in the YTAgent venv as a blocking decision checkpoint. If it fails, the phase halts for a subprocess-pivot decision before any Wave 1 code is written.
-   - What we know: wan2gp INSTALLATION.md targets 3.10.9; many packages (torch) work on 3.11
-   - What's unclear: Whether wan2gp itself has 3.11-specific issues
+2. **Python 3.11 compatibility** — SUPERSEDED by the subprocess pivot. The YTAgent parent runs on whatever Python YTAgent's venv provides (3.10-3.12 per CLAUDE.md); the wan2gp worker runs under `miniconda3/envs/wan2gp/python.exe` which matches wan2gp's own INSTALLATION.md target (3.10.9). Python-version mismatch between parent and worker is NOT a concern because IPC is JSON over stdin/stdout — no Python objects cross the process boundary.
+   - Original concern: whether wan2gp works in YTAgent's 3.11 venv
+   - Actual resolution: the question became moot when 08-01 Task 2 revealed a hard dependency-version conflict (not a Python-version conflict), driving the subprocess pivot where each side owns its own interpreter
 
 3. **Generation time budget** — RESOLVED: accepted as runtime risk; 08-02 Task 1 adds `generation_timeout_s: int = 180` to `Wan2gpConfig` so per-clip budget is enforced at runtime, and 08-04 Task 3 (manual GPU smoke) measures real generation time on the user's hardware before the phase closes.
    - What we know: distilled model is "1-2 steps"; community reports 30-90s per clip
    - What's unclear: Generation time on the user's specific GPU for 241-frame 720x1280 clips
 
-4. **wan2gp and YTAgent venv compatibility** — RESOLVED: gated by 08-01 Task 2 (same import probe). If the shared venv fails, the subprocess-integration pivot is the documented escalation path in 08-01 Task 2's `<on-fail>` block.
+4. **wan2gp and YTAgent venv compatibility** — RESOLVED WITH PIVOT (2026-04-16): 08-01 Task 2 verdict `version-conflict` confirmed the two envs CANNOT coexist (moviepy 1.0.3 vs >=2.0 rewrite, plus numpy/transformers pins). The subprocess-integration pivot is the documented escalation path, now canonical in `08-03-PLAN.md`. `Wan2gpClient` spawns `$WAN2GP_PYTHON` as a persistent worker per video; a line-delimited JSON protocol (ops: `init`, `run_task`, `close`) carries settings and result metadata across the process boundary. Security mitigations T-08-01/02/03 unchanged; T-08-04 (argv injection) added.
    - What we know: wan2gp needs torch, transformers, and video-specific deps; YTAgent has its own torch install
-   - What's unclear: Whether both can share a single venv or require separate envs (the latter would mean subprocess-based integration instead of in-process)
+   - Resolved: both envs stay isolated; integration is subprocess + JSON IPC. 08-VENV-COMPAT.md records the verified conflict table.
+
+---
+
+## Architectural Pivot Record
+
+**Date:** 2026-04-16
+**Trigger:** 08-01 Task 2 import probe (`A7` assumption gate)
+**Original architecture:** in-process — `sys.path.insert(0, WAN2GP_ROOT)` + `from shared.api import init`
+**New architecture:** subprocess — `subprocess.Popen([$WAN2GP_PYTHON, "-u", "_wan2gp_worker.py", ...])` with line-delimited JSON IPC
+
+### Why the pivot
+
+| Factor | In-process (original) | Subprocess (new) |
+|--------|----------------------|------------------|
+| MoviePy conflict | **Blocker:** wan2gp 1.0.3 vs YTAgent >=2.0 | Resolved: each env owns its pin |
+| numpy/transformers pins | Coerces YTAgent to wan2gp's narrow window | Isolated |
+| VRAM release (SC4) | Relies on `session.close()` + GC; risk of handles | Process exit is the strongest possible release |
+| Module namespace pollution | `sys.path` mutation persists for YTAgent lifetime | None — worker is a separate process |
+| Per-clip cost | One model load, many `run_task` calls | Same (worker is persistent, not per-clip) |
+| Test isolation | mock `shared.api` | mock `subprocess.Popen` |
+| New attack surface | None | T-08-04 (argv injection) — mitigated by list-form argv, `shell=False`, `.exe$` validation |
+
+### What does NOT change
+
+- Settings dict schema (A1) — same keys, same values, same `submit_task(settings) -> GenerationResult` semantics; only the transport changes
+- The duck-typed consumer contract (`connect()` / `generate_clip(prompt, output_path)` / `close()`) — 08-04's integration code is unaffected (only the availability gate must additionally read `WAN2GP_PYTHON` env var)
+- Resolution self-heal (Pitfall 2 / A5) — still the parent process's responsibility, executed under a validated `resolved_root` (T-08-02 safe) BEFORE worker spawn
+- Fallback to Pillow when wan2gp unavailable — unchanged (VIDG-04)
+
+### What DOES change
+
+- New file: `ytagent/agents/_wan2gp_worker.py` runs under `$WAN2GP_PYTHON` (the conda env), reads JSON ops from stdin, writes JSON results to stdout, imports `shared.api` natively (no `sys.path` trick needed because the worker's CWD is set to `resolved_root` and PYTHONPATH is prepended in argv)
+- New config field: `Wan2gpConfig.python_path: str` — validated against `.exe$` suffix on Windows
+- New env var: `WAN2GP_PYTHON` — documented in `.env.example`, consumed by 08-04 availability gate
+- New threat: T-08-04 (subprocess arg-injection) — added to phase threat model
+- `model` field is now always constructed as an object literal by loading `{resolved_root}/defaults/{model_name}.json` at `connect()` time (per 08-01 SETTINGS-SCHEMA verdict); the in-process plan had assumed a string `"ltx2_distilled"` which the schema probe falsified
+
+### Obsolete code patterns (do NOT reintroduce in 08-03+ work)
+
+```python
+# OBSOLETE — do not use in YTAgent parent process:
+sys.path.insert(0, WAN2GP_ROOT)
+from shared.api import init
+session = init(root=WAN2GP_ROOT, output_dir="/path/to/clips/")
+```
+
+The only place `shared.api import` is valid is inside `_wan2gp_worker.py`, which runs under `$WAN2GP_PYTHON` where the import actually resolves.
 
 ---
 
