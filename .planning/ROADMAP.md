@@ -54,7 +54,12 @@ Plans:
   2. When wan2gp is unavailable (USE_AI_VIDEO=False or server down), pipeline falls back to Pillow stills and completes at $0
   3. Final assembled video plays correctly in the Flask approval UI with captions, SFX intro, and CTA outro intact
   4. wan2gp session connects, generates, and closes cleanly with no leaked processes or GPU handles
-**Plans**: TBD
+**Plans:** 4 plans
+Plans:
+- [ ] 08-01-PLAN.md -- Wave 0 compatibility gates: verify ltx2_distilled settings schema + shared-venv import + integration test scaffolding
+- [ ] 08-02-PLAN.md -- Wave 1: Wan2gpConfig (CONF-02) + config.yaml/.env.example + Pillow fallback resize to 720x1280
+- [ ] 08-03-PLAN.md -- Wave 1: Wan2gpClient wrapper (VIDG-01) with T-08-01/02/03 mitigations + unit tests
+- [ ] 08-04-PLAN.md -- Wave 2: produce() integration + captions 1280px + VideoFileClip + ffprobe 720x1280 assertion + GPU integration tests + manual UI check
 **UI hint**: no
 
 ### Phase 9: VRAM Orchestration & Integration
@@ -79,5 +84,5 @@ Plans:
 | 5. SEO & Thumbnails | v1.0 | 2/2 | Complete | 2026-03-28 |
 | 6. Approval Gate | v1.0 | 2/2 | Complete | 2026-03-30 |
 | 7. LLM Backend Migration | v2.0 | 0/2 | Planning | - |
-| 8. wan2gp Video Clip Integration | v2.0 | 0/TBD | Not started | - |
+| 8. wan2gp Video Clip Integration | v2.0 | 0/4 | Planning | - |
 | 9. VRAM Orchestration & Integration | v2.0 | 0/TBD | Not started | - |
