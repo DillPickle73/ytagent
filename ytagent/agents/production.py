@@ -19,6 +19,11 @@ from pathlib import Path
 from loguru import logger
 
 from ytagent.agents.base import BaseAgent
+from ytagent.agents.wan2gp_client import (
+    Wan2gpClient,
+    Wan2gpUnavailable,
+    sanitize_wan2gp_prompt,
+)
 from ytagent.config.models import AppConfig
 
 # Visual template rotation order for VIDP-06 enforcement
@@ -263,6 +268,67 @@ class ProductionAgent(BaseAgent):
             "Photorealistic, 9:16 vertical format, dramatic lighting, high detail."
         )
 
+    # ------------------------------------------------------------------
+    # wan2gp integration (Phase 8, VIDG-01/02)
+    # ------------------------------------------------------------------
+
+    def _build_wan2gp_prompt(self, b_roll_text: str) -> str:
+        """Build an LTX-2 documentary-style prompt from B-roll text (T-08-03 sanitized)."""
+        safe = sanitize_wan2gp_prompt(b_roll_text)
+        return sanitize_wan2gp_prompt(
+            f"Cinematic documentary footage: {safe}. "
+            "Photorealistic, slow camera movement, dramatic lighting, "
+            "720x1280 portrait, high detail, no text overlays."
+        )
+
+    def _detect_wan2gp(self, scene_dir: Path) -> Wan2gpClient | None:
+        """Return a connected Wan2gpClient if wan2gp is available, else None.
+
+        Precedence:
+          1. ``USE_AI_VIDEO`` env: "1"/"true"/"yes" forces enabled; "0"/"false"/"no"
+             forces disabled; unset defers to ``config.wan2gp.enabled``.
+          2. ``WAN2GP_ROOT`` env overrides ``config.wan2gp.root_path``.
+          3. ``WAN2GP_PYTHON`` env overrides ``config.wan2gp.python_path``.
+          4. On any connect() failure, log a warning and return None (Pillow fallback).
+        """
+        use_ai_env = os.getenv("USE_AI_VIDEO", "").lower()
+        if use_ai_env in ("0", "false", "no"):
+            logger.info("[production] USE_AI_VIDEO=0 -- forcing Pillow fallback")
+            return None
+        force_enable = use_ai_env in ("1", "true", "yes")
+        if not force_enable and not self.config.wan2gp.enabled:
+            logger.info("[production] wan2gp disabled in config -- Pillow fallback")
+            return None
+
+        wan2gp_root = os.getenv("WAN2GP_ROOT") or self.config.wan2gp.root_path
+        if not wan2gp_root:
+            logger.info("[production] WAN2GP_ROOT unset -- Pillow fallback")
+            return None
+
+        wan2gp_python = os.getenv("WAN2GP_PYTHON") or self.config.wan2gp.python_path
+        if not wan2gp_python:
+            logger.info("[production] WAN2GP_PYTHON unset -- Pillow fallback")
+            return None
+
+        client = Wan2gpClient(
+            root=wan2gp_root,
+            output_dir=str(scene_dir),
+            model=self.config.wan2gp.model_type,
+            resolution=self.config.wan2gp.resolution,
+            video_length=self.config.wan2gp.video_length,
+            num_inference_steps=self.config.wan2gp.num_inference_steps,
+            guidance_scale=self.config.wan2gp.guidance_scale,
+            seed=self.config.wan2gp.seed,
+            negative_prompt=self.config.wan2gp.negative_prompt,
+            python_path=wan2gp_python,
+        )
+        try:
+            client.connect()
+        except Wan2gpUnavailable as e:
+            logger.warning(f"[production] wan2gp unavailable: {e} -- Pillow fallback")
+            return None
+        return client
+
     def _generate_flux_still(self, prompt: str, output_path: Path) -> Path | None:
         """Generate a still image via FLUX.1-schnell HuggingFace API (VIDP-05).
 
@@ -297,7 +363,7 @@ class ProductionAgent(BaseAgent):
         output_path: Path,
         template_type: str,
     ) -> Path:
-        """Generate a 1080x1920 scene visual using Pillow (VIDP-04, D-11).
+        """Generate a 720x1280 scene visual using Pillow (VIDP-04, D-11, VIDG-05).
 
         Creates a template-appropriate image using gradients, shapes, and text.
         Used when FLUX.1 is unavailable (no HF_TOKEN) or as the primary
@@ -461,7 +527,7 @@ class ProductionAgent(BaseAgent):
         """Orchestrate full audio-to-video pipeline for a given video_id (VIDP-01, VIDP-07, VIDP-08).
 
         Reads script JSON, generates TTS audio, Whisper captions, scene visuals,
-        assembles them into a 1080x1920 MP4 with karaoke captions, SFX intro, and
+        assembles them into a 720x1280 MP4 with karaoke captions, SFX intro, and
         CTA outro. Validates output and exports to the renders directory.
 
         Mock mode: returns fixture data without calling moviepy/kokoro/whisper.
@@ -532,21 +598,45 @@ class ProductionAgent(BaseAgent):
         # Step 3: Generate captions (AUDO-02)
         word_timings = self.generate_captions(audio_path)
 
-        # Step 4: Generate scene visuals (VIDP-04, VIDP-05)
+        # Step 4: Generate scene visuals (VIDG-02/04, VIDP-04, VIDP-05)
         scene_dir = dirs["renders"] / f"{topic_slug}_scenes"
         scene_dir.mkdir(parents=True, exist_ok=True)
         scene_duration = audio_info["duration"] / len(lines)
 
+        wan2gp_client = self._detect_wan2gp(scene_dir)
         scene_visuals = []
-        for i, line in enumerate(lines):
-            sv = self.make_scene_visual(
-                line["b_roll"],
-                scene_duration,
-                i,
-                video_id,
-                scene_dir,
-            )
-            scene_visuals.append(sv)
+        try:
+            for i, line in enumerate(lines):
+                if wan2gp_client is not None:
+                    clip_path = scene_dir / f"scene_{i}.mp4"
+                    try:
+                        wan2gp_client.generate_clip(
+                            prompt=self._build_wan2gp_prompt(line["b_roll"]),
+                            output_path=clip_path,
+                        )
+                        scene_visuals.append({
+                            "video_path": str(clip_path),
+                            "template_type": "ai_video",
+                            "duration": self.config.wan2gp.video_length / 24.0,
+                        })
+                    except Exception as e:
+                        logger.warning(
+                            f"[production] wan2gp clip {i} failed: {e} "
+                            f"-- falling back to Pillow for this clip"
+                        )
+                        sv = self.make_scene_visual(
+                            line["b_roll"], scene_duration, i, video_id, scene_dir,
+                        )
+                        scene_visuals.append(sv)
+                else:
+                    sv = self.make_scene_visual(
+                        line["b_roll"], scene_duration, i, video_id, scene_dir,
+                    )
+                    scene_visuals.append(sv)
+        finally:
+            # SC4: always release VRAM, even on exception
+            if wan2gp_client is not None:
+                wan2gp_client.close()
 
         # Step 5: Assemble video (VIDP-01)
         from moviepy import CompositeVideoClip, concatenate_videoclips
@@ -564,10 +654,10 @@ class ProductionAgent(BaseAgent):
         # Step 8: Add CTA overlay (VIDP-03, D-14)
         cta_clip = self._make_cta_overlay(cta_text, audio_info["duration"])
 
-        # Step 9: Composite final video
+        # Step 9: Composite final video (VIDG-05: 720x1280 LTX-2 native portrait)
         final = CompositeVideoClip(
             [video_with_audio] + caption_clips + [cta_clip],
-            size=(1080, 1920),
+            size=(720, 1280),
         )
 
         # Step 10: Export (VIDP-08)
@@ -611,6 +701,12 @@ class ProductionAgent(BaseAgent):
         has_audio = any(s["codec_type"] == "audio" for s in data.get("streams", []))
         assert has_audio, "No audio track in output video"
 
+        # VIDG-05: resolution must be 720x1280
+        video_streams = [s for s in data.get("streams", []) if s["codec_type"] == "video"]
+        assert video_streams, "No video stream in output"
+        w, h = video_streams[0]["width"], video_streams[0]["height"]
+        assert (w, h) == (720, 1280), f"Video resolution {w}x{h} != 720x1280"
+
         # Step 12: Log template type (VIDP-06)
         template_counts = Counter(sv["template_type"] for sv in scene_visuals)
         dominant_template = template_counts.most_common(1)[0][0]
@@ -649,7 +745,7 @@ class ProductionAgent(BaseAgent):
         # Use a fixed-height box so every word has the same bounding box.
         # This prevents vertical jitter from variable character heights.
         caption_h = int(self.config.production.caption_font_size * 1.8)
-        caption_y = int(1920 * self.config.production.caption_y_position)
+        caption_y = int(1280 * self.config.production.caption_y_position)
 
         clips = []
         for w in word_timings:
@@ -662,7 +758,7 @@ class ProductionAgent(BaseAgent):
                     color="white",
                     stroke_color="black",
                     stroke_width=3,
-                    size=(1080, caption_h),
+                    size=(720, caption_h),
                     method="caption",
                 )
                 .with_duration(duration)
@@ -673,29 +769,36 @@ class ProductionAgent(BaseAgent):
         return clips
 
     def _make_scene_moviepy_clip(self, scene_visual_dict: dict):
-        """Convert a scene_visual dict to a MoviePy VideoClip (VIDP-01, VIDP-04).
+        """Convert a scene_visual dict to a MoviePy clip (VIDG-02, VIDG-03, VIDP-04).
 
-        Loads the scene PNG as a numpy array, resizes to 1080x1920, and optionally
-        applies a slow Ken Burns zoom effect.
+        Two input shapes:
+        - ``{"video_path": <mp4>, ...}``  -> ``VideoFileClip`` (wan2gp output)
+        - ``{"image_path": <png>, ...}``  -> ``ImageClip`` (Pillow fallback),
+          resized to 720x1280.
 
         Args:
-            scene_visual_dict: dict with keys image_path (str), template_type (str),
-                               duration (float).
+            scene_visual_dict: dict with either ``video_path`` or ``image_path`` plus
+                ``template_type`` (str) and ``duration`` (float).
 
         Returns:
-            A moviepy ImageClip (with optional zoom transform).
+            A moviepy ``VideoFileClip`` or ``ImageClip`` (with optional zoom transform).
         """
         import numpy as np
-        from moviepy import ImageClip
+        from moviepy import ImageClip, VideoFileClip
         from PIL import Image
 
-        image_path = scene_visual_dict["image_path"]
         duration = scene_visual_dict["duration"]
         template_type = scene_visual_dict["template_type"]
 
+        # wan2gp path (VIDG-02): MP4 clip already rendered at target resolution
+        if "video_path" in scene_visual_dict:
+            return VideoFileClip(scene_visual_dict["video_path"])
+
+        # Pillow fallback path (VIDG-04): ImageClip resized to 720x1280
+        image_path = scene_visual_dict["image_path"]
         img = Image.open(image_path).convert("RGB")
-        if img.size != (1080, 1920):
-            img = img.resize((1080, 1920), Image.LANCZOS)
+        if img.size != (720, 1280):
+            img = img.resize((720, 1280), Image.LANCZOS)
         np_array = np.array(img)
 
         clip = ImageClip(np_array).with_duration(duration)
@@ -709,7 +812,6 @@ class ProductionAgent(BaseAgent):
                 new_h = int(h * scale)
                 pil_frame = Image.fromarray(frame)
                 resized = pil_frame.resize((new_w, new_h), Image.LANCZOS)
-                # Crop center to original 1080x1920
                 left = (new_w - w) // 2
                 top = (new_h - h) // 2
                 cropped = resized.crop((left, top, left + w, top + h))
