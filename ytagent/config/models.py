@@ -63,6 +63,8 @@ class Wan2gpConfig(BaseModel):
 
     enabled: bool = False
     root_path: str = ""
+    python_path: str = ""            # ADDED (08-03 subprocess pivot): absolute path
+                                     # to the wan2gp conda env python.exe; empty = disabled
     model_type: str = "ltx2_distilled"
     resolution: str = "720x1280"
     video_length: int = 241          # frames; 241 @ 24fps ≈ 10.04s per clip
@@ -72,6 +74,8 @@ class Wan2gpConfig(BaseModel):
     output_dir: str = ""             # empty = use data/{channel_id}/renders/clips/
     negative_prompt: str = "text, watermark, logo, subtitle, blurry, low quality"
     generation_timeout_s: int = 180  # per-clip budget; exceed = fall back to Pillow
+    connect_timeout_s: int = 120     # worker init handshake budget (model load)
+    close_timeout_s: int = 15        # graceful close budget before terminate escalates to kill
 
 
 class AppConfig(BaseModel):
