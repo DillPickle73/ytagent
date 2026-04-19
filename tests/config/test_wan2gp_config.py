@@ -17,12 +17,12 @@ def test_wan2gp_config_defaults():
     assert c.root_path == ""
     assert c.model_type == "ltx2_distilled"
     assert c.resolution == "720x1280"
-    assert c.video_length == 241
+    assert c.video_length == 121          # 5.04s @ 24fps -- matches Shorts pacing
     assert c.num_inference_steps == 8
     assert c.guidance_scale == 3.0
     assert c.seed == -1
     assert c.output_dir == ""
-    assert c.generation_timeout_s == 180
+    assert c.generation_timeout_s == 900  # ~3x observed ~5min on RTX 5060 Ti
 
 
 def test_app_config_includes_wan2gp():

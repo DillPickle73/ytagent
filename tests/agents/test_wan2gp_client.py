@@ -338,7 +338,7 @@ def test_generate_clip_moves_file_on_success(fake_wan2gp_root, fake_python, fake
     s = run_task_msg["settings"]
     assert s["prompt"] == "documentary shot"
     assert s["resolution"] == "720x1280"
-    assert s["video_length"] == 241
+    assert s["video_length"] == 121          # tuned from 241 for Shorts pacing
     # 08-01 correction: `model` is an OBJECT, not the string "ltx2_distilled"
     assert isinstance(s["model"], dict)
     assert s["model"].get("architecture") in {"ltx2_19B", "ltx2_distilled"}

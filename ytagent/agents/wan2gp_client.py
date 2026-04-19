@@ -102,13 +102,13 @@ class Wan2gpClient:
         output_dir: str,
         model: str = "ltx2_distilled",
         resolution: str = "720x1280",
-        video_length: int = 241,
+        video_length: int = 121,
         num_inference_steps: int = 8,
         guidance_scale: float = 3.0,
         seed: int = -1,
         negative_prompt: str = "text, watermark, logo, subtitle, blurry, low quality",
         connect_timeout_s: float = 120.0,
-        generation_timeout_s: float = 180.0,
+        generation_timeout_s: float = 900.0,
         close_timeout_s: float = 15.0,
         *,
         python_path: str = "",
@@ -334,8 +334,12 @@ class Wan2gpClient:
         safe_prompt = sanitize_wan2gp_prompt(prompt)
         effective_seed = self._seed if seed is None else seed
 
-        # 08-SETTINGS-SCHEMA.md verbatim key names; `model` is the preset object
+        # 08-SETTINGS-SCHEMA.md verbatim key names; `model` is the preset object.
+        # wgp.py::validate_task also requires a top-level `model_type` string
+        # (the preset id, e.g. "ltx2_distilled") or every task is rejected with
+        # "[SKIP] No model_type specified".
         settings: dict[str, Any] = {
+            "model_type": self._model_name,
             "model": self._model_obj or {"architecture": self._model_name},
             "prompt": safe_prompt,
             "resolution": self._resolution,

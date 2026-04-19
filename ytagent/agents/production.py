@@ -320,6 +320,9 @@ class ProductionAgent(BaseAgent):
             guidance_scale=self.config.wan2gp.guidance_scale,
             seed=self.config.wan2gp.seed,
             negative_prompt=self.config.wan2gp.negative_prompt,
+            generation_timeout_s=self.config.wan2gp.generation_timeout_s,
+            connect_timeout_s=self.config.wan2gp.connect_timeout_s,
+            close_timeout_s=self.config.wan2gp.close_timeout_s,
             python_path=wan2gp_python,
         )
         try:
@@ -695,8 +698,9 @@ class ProductionAgent(BaseAgent):
         )
         data = json_mod.loads(probe.stdout)
         duration = float(data["format"]["duration"])
-        assert 50.0 <= duration <= 62.0, (
-            f"Video duration {duration:.1f}s outside 50-62s range"
+        assert 40.0 <= duration <= 65.0, (
+            f"Video duration {duration:.1f}s outside 40-65s range "
+            f"(9 wan2gp clips × ~5s = ~45s; 9 audio-fit clips ≤ ~62s)"
         )
         has_audio = any(s["codec_type"] == "audio" for s in data.get("streams", []))
         assert has_audio, "No audio track in output video"

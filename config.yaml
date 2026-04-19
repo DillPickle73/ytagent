@@ -47,10 +47,10 @@ wan2gp:
   root_path: ""
   model_type: "ltx2_distilled"
   resolution: "720x1280"
-  video_length: 241
+  video_length: 121               # frames; 121 @ 24fps ≈ 5.04s/clip (Shorts pacing)
   num_inference_steps: 8
   guidance_scale: 3.0
   seed: -1
   output_dir: ""
   negative_prompt: "text, watermark, logo, subtitle, blurry, low quality"
-  generation_timeout_s: 180
+  generation_timeout_s: 900       # per-clip budget; ~3x observed ~5min on RTX 5060 Ti
