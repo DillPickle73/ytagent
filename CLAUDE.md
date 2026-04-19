@@ -166,24 +166,11 @@ Conventions not yet established. Will populate as patterns emerge during develop
 Architecture not yet mapped. Follow existing patterns found in the codebase.
 <!-- GSD:architecture-end -->
 
-<!-- GSD:workflow-start source:GSD defaults -->
-## GSD Workflow Enforcement
+## Planning Artifacts
 
-Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
-
-Use these entry points:
-- `/gsd:quick` for small fixes, doc updates, and ad-hoc tasks
-- `/gsd:debug` for investigation and bug fixing
-- `/gsd:execute-phase` for planned phase work
-
-Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
-<!-- GSD:workflow-end -->
-
-
-
-<!-- GSD:profile-start -->
-## Developer Profile
-
-> Profile not yet configured. Run `/gsd:profile-user` to generate your developer profile.
-> This section is managed by `generate-claude-profile` -- do not edit manually.
-<!-- GSD:profile-end -->
+Phases 1-8 of this project were tracked in `.planning/` (ROADMAP, phase
+PLAN/SUMMARY/VERIFICATION docs, backlog entries under `phases/999.x-*`).
+Those files are durable plain markdown — read them as project documentation,
+don't treat them as a workflow system. Phase 9 (VRAM orchestration) and any
+future work do not require any specific planning harness; work on whatever
+the user asks for, reading relevant `.planning/` docs when they add context.
