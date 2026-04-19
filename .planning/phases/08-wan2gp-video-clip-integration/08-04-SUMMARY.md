@@ -72,7 +72,7 @@ decisions:
     does not cover C-extension writes; wan2gp's 'Powered by WanGP' +
     '[GGUF][llama.cpp CUDA]' banners went around it and broke JSON IPC.
     Silencer wraps import + init + run_task, diverts fd-1 to stderr"
-  - "Added fake-worker integration suite (tests/integration/test_wan2gp_subprocess.py).
+  - "Added fake-worker integration suite (tests/agents/test_wan2gp_subprocess_integration.py).
     Imports the REAL _wan2gp_worker.py against a synthetic shared/api.py
     package that emits banners via os.write(1, ...) and supports
     WAN2GP_FAKE_LATENCY_S. Covers the bug class the mocked-Popen unit
@@ -381,7 +381,7 @@ it will be a Phase 6 regression, not a Phase 8 one.
 3. **`2ab77be` -- test(08-04): add subprocess integration suite
    covering fd-1 silencer + real timeouts.** The FakePopen unit suite
    mocks subprocess entirely, so the banner + timeout bug class was
-   invisible to it. New `tests/integration/test_wan2gp_subprocess.py`
+   invisible to it. New `tests/agents/test_wan2gp_subprocess_integration.py`
    imports the REAL worker against a synthetic `shared/api.py` with
    `WAN2GP_FAKE_LATENCY_S` support (4 tests). Would have caught the
    180s-too-low timeout.
@@ -449,7 +449,7 @@ No new attack surface introduced beyond the 08-03 register.
   900s generation_timeout_s default, connect/close timeouts from config)
 - FOUND: tests/test_production.py (8 new tests, all green)
 - FOUND: tests/integration/test_production_wan2gp.py (3 GPU-gated tests)
-- FOUND: tests/integration/test_wan2gp_subprocess.py (4 subprocess
+- FOUND: tests/agents/test_wan2gp_subprocess_integration.py (4 subprocess
   integration tests with fake shared/api.py)
 - FOUND: pytest.ini (integration marker registered)
 - FOUND: .env.example (HF_HOME documented)
