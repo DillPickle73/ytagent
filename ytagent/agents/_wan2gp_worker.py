@@ -27,9 +27,31 @@ see YTAgent's code on sys.path and should not depend on it.
 """
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import sys
 import traceback
+
+
+@contextlib.contextmanager
+def _silence_fd_stdout():
+    """Redirect file descriptor 1 (stdout) to fd 2 (stderr) at the OS level.
+
+    contextlib.redirect_stdout only swaps sys.stdout -- it does not catch C
+    extensions or os.write(1, ...) calls. wan2gp's "Powered by WanGP" banner
+    is emitted through an fd-level write, so we need this stronger guarantee
+    to keep the JSON IPC channel clean.
+    """
+    sys.stdout.flush()
+    saved = os.dup(1)
+    try:
+        os.dup2(2, 1)
+        yield
+    finally:
+        sys.stdout.flush()
+        os.dup2(saved, 1)
+        os.close(saved)
 
 
 def _emit(payload: dict) -> None:
@@ -56,7 +78,12 @@ def main() -> int:
     wan2gp_root = sys.argv[1]
     try:
         sys.path.insert(0, wan2gp_root)
-        from shared.api import init as _wan2gp_init  # noqa: E402
+        # wan2gp prints banners to stdout on import (e.g. "[GGUF][llama.cpp
+        # CUDA]...", "Powered by WanGP..."). Our stdout is the JSON IPC
+        # channel -- divert wan2gp's chatter to stderr so the parent only
+        # parses protocol frames.
+        with _silence_fd_stdout():
+            from shared.api import init as _wan2gp_init  # noqa: E402
     except Exception as e:
         _emit(_err("startup", e))
         return 3
@@ -82,10 +109,11 @@ def main() -> int:
                            "errors": ["already initialized"]})
                     continue
                 try:
-                    session = _wan2gp_init(
-                        root=msg["root"],
-                        output_dir=msg.get("output_dir"),
-                    )
+                    with _silence_fd_stdout():
+                        session = _wan2gp_init(
+                            root=msg["root"],
+                            output_dir=msg.get("output_dir"),
+                        )
                     _emit({"status": "ok", "op": "init"})
                 except Exception as e:
                     _emit(_err("init", e))
@@ -96,7 +124,8 @@ def main() -> int:
                            "errors": ["session not initialized"]})
                     continue
                 try:
-                    result = session.run_task(msg["settings"])
+                    with _silence_fd_stdout():
+                        result = session.run_task(msg["settings"])
                     if getattr(result, "success", False) and getattr(
                         result, "generated_files", None
                     ):
