@@ -7,8 +7,8 @@ def test_valid_full_chain(conn):
     vid = create_video(conn, "test", "slug-1")
     for state in [
         PipelineState.SCRIPTED,
-        PipelineState.PRODUCED,
         PipelineState.SEO_DONE,
+        PipelineState.PRODUCED,
         PipelineState.PENDING_APPROVAL,
     ]:
         advance_state(conn, vid, state)
@@ -44,8 +44,8 @@ def test_rejected_requeues(conn):
     vid = create_video(conn, "test", "slug-5")
     for s in [
         PipelineState.SCRIPTED,
-        PipelineState.PRODUCED,
         PipelineState.SEO_DONE,
+        PipelineState.PRODUCED,
         PipelineState.PENDING_APPROVAL,
         PipelineState.REJECTED,
     ]:
@@ -59,3 +59,61 @@ def test_create_video_returns_id(conn):
     vid = create_video(conn, "test", "slug-6")
     assert isinstance(vid, int)
     assert vid > 0
+
+
+def test_scripted_advances_to_seo_done(conn):
+    """New order: SCRIPTED → SEO_DONE (was SCRIPTED → PRODUCED)."""
+    vid = create_video(conn, "test", "phase9-1")
+    advance_state(conn, vid, PipelineState.SCRIPTED)
+    advance_state(conn, vid, PipelineState.SEO_DONE)
+    row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
+    assert row["state"] == "SEO_DONE"
+
+
+def test_seo_done_advances_to_produced(conn):
+    """New order: SEO_DONE → PRODUCED (was PRODUCED → SEO_DONE)."""
+    vid = create_video(conn, "test", "phase9-2")
+    advance_state(conn, vid, PipelineState.SCRIPTED)
+    advance_state(conn, vid, PipelineState.SEO_DONE)
+    advance_state(conn, vid, PipelineState.PRODUCED)
+    row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
+    assert row["state"] == "PRODUCED"
+
+
+def test_produced_advances_to_pending_approval(conn):
+    """New order: PRODUCED → PENDING_APPROVAL (was SEO_DONE → PENDING_APPROVAL)."""
+    vid = create_video(conn, "test", "phase9-3")
+    for s in [PipelineState.SCRIPTED, PipelineState.SEO_DONE, PipelineState.PRODUCED]:
+        advance_state(conn, vid, s)
+    advance_state(conn, vid, PipelineState.PENDING_APPROVAL)
+    row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
+    assert row["state"] == "PENDING_APPROVAL"
+
+
+def test_scripted_to_produced_is_rejected(conn):
+    """Legacy adjacency: SCRIPTED → PRODUCED must now be invalid."""
+    vid = create_video(conn, "test", "phase9-4")
+    advance_state(conn, vid, PipelineState.SCRIPTED)
+    with pytest.raises(ValueError, match="Invalid transition"):
+        advance_state(conn, vid, PipelineState.PRODUCED)
+
+
+def test_failed_production_retries_from_seo_done(conn):
+    """Retry edge: FAILED_PRODUCTION → SEO_DONE (was → SCRIPTED)."""
+    vid = create_video(conn, "test", "phase9-5")
+    for s in [PipelineState.SCRIPTED, PipelineState.SEO_DONE]:
+        advance_state(conn, vid, s)
+    advance_state(conn, vid, PipelineState.FAILED_PRODUCTION)
+    advance_state(conn, vid, PipelineState.SEO_DONE)
+    row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
+    assert row["state"] == "SEO_DONE"
+
+
+def test_failed_seo_retries_from_scripted(conn):
+    """Retry edge: FAILED_SEO → SCRIPTED (was → PRODUCED)."""
+    vid = create_video(conn, "test", "phase9-6")
+    advance_state(conn, vid, PipelineState.SCRIPTED)
+    advance_state(conn, vid, PipelineState.FAILED_SEO)
+    advance_state(conn, vid, PipelineState.SCRIPTED)
+    row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
+    assert row["state"] == "SCRIPTED"
