@@ -12,18 +12,20 @@ from ytagent.db.state_machine import PipelineState, advance_state, create_video,
 
 # Maps each state to the next success state and the agent that handles it.
 # None as agent_name means auto-advance (no agent work required).
+# Order satisfies VRAM-01: all LLM stages (script, seo_thumbnail) complete
+# before the GPU-heavy production stage begins.
 PIPELINE_STAGES = [
     (PipelineState.QUEUED,      PipelineState.SCRIPTED,          "script"),
-    (PipelineState.SCRIPTED,    PipelineState.PRODUCED,          "production"),
-    (PipelineState.PRODUCED,    PipelineState.SEO_DONE,          "seo_thumbnail"),
-    (PipelineState.SEO_DONE,    PipelineState.PENDING_APPROVAL,  None),   # auto-advance
+    (PipelineState.SCRIPTED,    PipelineState.SEO_DONE,          "seo_thumbnail"),
+    (PipelineState.SEO_DONE,    PipelineState.PRODUCED,          "production"),
+    (PipelineState.PRODUCED,    PipelineState.PENDING_APPROVAL,  None),   # auto-advance
 ]
 
 # Maps each from-state to its corresponding FAILED_* state for error handling
 STAGE_FAIL_MAP = {
     PipelineState.QUEUED:      PipelineState.FAILED_SCRIPT,
-    PipelineState.SCRIPTED:    PipelineState.FAILED_PRODUCTION,
-    PipelineState.PRODUCED:    PipelineState.FAILED_SEO,
+    PipelineState.SCRIPTED:    PipelineState.FAILED_SEO,
+    PipelineState.SEO_DONE:    PipelineState.FAILED_PRODUCTION,
 }
 
 

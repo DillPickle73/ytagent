@@ -139,3 +139,27 @@ def test_script_agent_failure_marks_failed(conn, monkeypatch):
     vid = create_video(conn, "test-channel", "fail-topic")
     final = orchestrator.process_video(vid)
     assert final == PipelineState.FAILED_SCRIPT
+
+
+def test_pipeline_stages_run_seo_before_production():
+    """VRAM-01: all LLM agents must run before production."""
+    from ytagent.orchestrator import PIPELINE_STAGES
+    stage_order = [agent for _, _, agent in PIPELINE_STAGES if agent]
+    script_idx = stage_order.index("script")
+    seo_idx = stage_order.index("seo_thumbnail")
+    prod_idx = stage_order.index("production")
+    assert script_idx < seo_idx < prod_idx, (
+        f"Expected script < seo_thumbnail < production; got {stage_order}"
+    )
+
+
+def test_stage_fail_map_covers_new_order():
+    """Every non-terminal stage must map to a FAILED_* target."""
+    from ytagent.orchestrator import PIPELINE_STAGES, STAGE_FAIL_MAP
+    from ytagent.db.state_machine import PipelineState
+    for from_state, _, agent in PIPELINE_STAGES:
+        if agent is None:
+            continue  # auto-advance stages do not need a fail target
+        assert from_state in STAGE_FAIL_MAP, (
+            f"{from_state} has agent '{agent}' but no STAGE_FAIL_MAP entry"
+        )

@@ -45,10 +45,10 @@ def _make_pending_video(conn, tmp_path, channel_id="default", slug="test-topic")
     allows app.py's Path("data/...") references to resolve correctly.
     """
     video_id = create_video(conn, channel_id, slug)
-    # Advance through pipeline states to PENDING_APPROVAL
+    # Advance through pipeline states to PENDING_APPROVAL (new order: script → seo → production)
     advance_state(conn, video_id, PipelineState.SCRIPTED)
-    advance_state(conn, video_id, PipelineState.PRODUCED)
     advance_state(conn, video_id, PipelineState.SEO_DONE)
+    advance_state(conn, video_id, PipelineState.PRODUCED)
     advance_state(conn, video_id, PipelineState.PENDING_APPROVAL)
 
     # Create metadata JSON

@@ -38,10 +38,9 @@ def seo_agent_with_video(conn, tmp_path, monkeypatch):
     channel_id = "test-channel"
     topic_slug = "hidden-cost-of-ai-training"
 
-    # Create video and advance to PRODUCED
+    # Create video and advance to SCRIPTED (SeoThumbnailAgent runs from SCRIPTED)
     vid = create_video(conn, channel_id, topic_slug)
     advance_state(conn, vid, PipelineState.SCRIPTED)
-    advance_state(conn, vid, PipelineState.PRODUCED)
 
     # Write script fixture to tmp_path
     script_dir = tmp_path / channel_id / "scripts"

@@ -547,13 +547,15 @@ def test_produce_pillow_fallback_unit_probe(agent, db, tmp_path, monkeypatch):
 
 
 def test_orchestrator_production_wiring(db, config, script_on_disk, monkeypatch):
-    """Integration: orchestrator dispatches ProductionAgent at SCRIPTED->PRODUCED."""
+    """Integration: orchestrator dispatches ProductionAgent at SEO_DONE->PRODUCED."""
     from ytagent.agents.script import ScriptAgent
+    from ytagent.agents.seo_thumbnail import SeoThumbnailAgent
     from ytagent.orchestrator import Orchestrator
 
     tmp_path, script_data = script_on_disk
     vid = create_video(db, "test", script_data["topic_slug"])
     advance_state(db, vid, PipelineState.SCRIPTED)
+    advance_state(db, vid, PipelineState.SEO_DONE)
 
     # Monkeypatch ProductionAgent.produce to avoid full pipeline
     produced = {"called": False}
@@ -571,8 +573,9 @@ def test_orchestrator_production_wiring(db, config, script_on_disk, monkeypatch)
         }
 
     monkeypatch.setattr(ProductionAgent, "produce", mock_produce)
-    # Stub script agent so it doesn't try to run (video already SCRIPTED)
+    # Stub earlier agents so they don't run (video already past those stages)
     monkeypatch.setattr(ScriptAgent, "generate", lambda self, video_id=None: {})
+    monkeypatch.setattr(SeoThumbnailAgent, "generate_metadata", lambda self, video_id: {"mock": True})
 
     orch = Orchestrator(conn=db, config=config)
     final = orch.process_video(vid)
