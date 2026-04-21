@@ -137,8 +137,8 @@
         <label class="label" for="requeue_to">Re-queue to stage</label>
         <select id="requeue_to" name="requeue_to" style="margin-top:8px;">
           <option value="QUEUED">Re-script (start from topic)</option>
-          <option value="SCRIPTED">Re-produce (keep script)</option>
-          <option value="PRODUCED">Re-SEO (keep video, redo metadata)</option>
+          <option value="SCRIPTED">Re-SEO (keep script, redo SEO + production)</option>
+          <option value="SEO_DONE">Re-produce (keep script + SEO, redo video)</option>
         </select>
       </div>
 

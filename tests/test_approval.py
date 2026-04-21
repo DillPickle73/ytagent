@@ -339,6 +339,51 @@ def test_reject_requeue_to_queued(conn, tmp_path, monkeypatch):
     assert row["state"] == "QUEUED"
 
 
+def test_reject_requeue_to_seo_done(conn, tmp_path, monkeypatch):
+    """Phase 9: requeue_to=SEO_DONE re-runs production only (cheapest retry)."""
+    monkeypatch.chdir(tmp_path)
+    from ytagent.approval.app import create_app
+    app = create_app(conn, AppConfig())
+    app.config["TESTING"] = True
+    client = app.test_client()
+
+    video_id = _make_pending_video(conn, tmp_path, slug="requeue-seo-done-topic")
+    response = client.post(f"/reject/{video_id}", data={
+        "requeue_to": "SEO_DONE",
+        "issues": [],
+        "freetext": "",
+    })
+
+    assert response.status_code in (302, 303)
+    row = conn.execute("SELECT state FROM videos WHERE id=?", (video_id,)).fetchone()
+    assert row["state"] == "SEO_DONE"
+
+
+def test_reject_requeue_to_produced_rejected(conn, tmp_path, monkeypatch):
+    """Phase 9 regression guard: PRODUCED is no longer a valid re-queue target.
+
+    Under the new adjacency PRODUCED → PENDING_APPROVAL is the only edge, so
+    advancing back to PRODUCED would silently skip all agents. Reject at the
+    HTTP layer instead.
+    """
+    monkeypatch.chdir(tmp_path)
+    from ytagent.approval.app import create_app
+    app = create_app(conn, AppConfig())
+    app.config["TESTING"] = True
+    client = app.test_client()
+
+    video_id = _make_pending_video(conn, tmp_path, slug="requeue-produced-rejected")
+    response = client.post(f"/reject/{video_id}", data={
+        "requeue_to": "PRODUCED",
+        "issues": [],
+        "freetext": "",
+    })
+
+    assert response.status_code == 400
+    row = conn.execute("SELECT state FROM videos WHERE id=?", (video_id,)).fetchone()
+    assert row["state"] == "PENDING_APPROVAL"
+
+
 # ---------------------------------------------------------------------------
 # APPR-05: Discard flow
 # ---------------------------------------------------------------------------

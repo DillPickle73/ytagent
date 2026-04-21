@@ -137,7 +137,7 @@ def create_app(conn: sqlite3.Connection, config=None) -> Flask:
             abort(404)
 
         requeue_to = request.form.get("requeue_to", "")
-        valid_targets = {"QUEUED", "SCRIPTED", "PRODUCED"}
+        valid_targets = {"QUEUED", "SCRIPTED", "SEO_DONE"}
         if requeue_to not in valid_targets:
             abort(400)
 
@@ -158,7 +158,7 @@ def create_app(conn: sqlite3.Connection, config=None) -> Flask:
         advance_state(conn, video_id, PipelineState.REJECTED)
         advance_state(conn, video_id, PipelineState(requeue_to))
 
-        stage_labels = {"QUEUED": "Re-script", "SCRIPTED": "Re-produce", "PRODUCED": "Re-SEO"}
+        stage_labels = {"QUEUED": "Re-script", "SCRIPTED": "Re-SEO", "SEO_DONE": "Re-produce"}
         logger.info(f"[approval] Video {video_id} rejected -> {requeue_to}")
         flash(f"Video rejected and re-queued to {stage_labels.get(requeue_to, requeue_to)}.")
         return redirect(url_for("queue"))
