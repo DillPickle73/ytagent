@@ -1,3 +1,4 @@
+import os
 import sys
 import shutil
 
@@ -5,6 +6,7 @@ from rich.table import Table
 from rich.console import Console
 
 from ytagent.config.loader import load_config
+from ytagent.telemetry import init_tracing
 from ytagent.tools.filesystem import ensure_channel_dirs
 
 
@@ -68,6 +70,7 @@ def run_startup_checks() -> bool:
 
 def main():
     run_startup_checks()
+    init_tracing(enabled=os.getenv("YTAGENT_PHOENIX") == "1")
     config = load_config()
 
     from ytagent.db.schema import init_db
