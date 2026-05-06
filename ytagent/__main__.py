@@ -70,7 +70,7 @@ def run_startup_checks() -> bool:
 
 def main():
     run_startup_checks()
-    init_tracing(enabled=os.getenv("YTAGENT_PHOENIX") == "1")
+    init_tracing(enabled=os.getenv("YTAGENT_PHOENIX", "").strip() == "1")
     config = load_config()
 
     from ytagent.db.schema import init_db
