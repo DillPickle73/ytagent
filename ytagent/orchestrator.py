@@ -29,10 +29,11 @@ STAGE_FAIL_MAP = {
     PipelineState.SEO_DONE:    PipelineState.FAILED_PRODUCTION,
 }
 
-# Maps the orchestrator's agent_name strings to their classes so we can read
+# Maps PIPELINE_STAGES agent_name strings to their classes so we can read
 # class-level attributes (e.g. prompt_version) without instantiating an agent.
 # Used on both success and failure transitions, where the failure case must
-# work even if the agent constructor itself raised.
+# work even if the agent constructor itself raised. ResearchAgent is excluded
+# because it runs on-demand via run_research(), not in the per-video loop.
 AGENT_CLASS = {
     "script":        ScriptAgent,
     "seo_thumbnail": SeoThumbnailAgent,
