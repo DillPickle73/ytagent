@@ -153,6 +153,61 @@ def test_pipeline_stages_run_seo_before_production():
     )
 
 
+def test_orchestrator_records_prompt_version_on_success(
+    conn, orchestrator, monkeypatch
+):
+    """Each success transition records the agent's prompt_version. Production
+    has no LLM so its column stays NULL; the auto-advance into PENDING_APPROVAL
+    is also NULL."""
+    monkeypatch.setattr(
+        ScriptAgent, "generate", lambda self, video_id=None: VALID_SCRIPT
+    )
+    monkeypatch.setattr(
+        ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT
+    )
+    monkeypatch.setattr(
+        SeoThumbnailAgent, "generate_metadata",
+        lambda self, video_id: {"mock": True},
+    )
+
+    vid = create_video(conn, "test", "pv-success")
+    orchestrator.process_video(vid)
+
+    by_to_state = {
+        r["to_state"]: r["prompt_version"]
+        for r in conn.execute(
+            "SELECT to_state, prompt_version FROM state_transitions "
+            "WHERE video_id=? ORDER BY id",
+            (vid,),
+        ).fetchall()
+    }
+    assert by_to_state["SCRIPTED"] == "v1"
+    assert by_to_state["SEO_DONE"] == "v1"
+    assert by_to_state["PRODUCED"] is None       # ProductionAgent has no LLM
+    assert by_to_state["PENDING_APPROVAL"] is None  # auto-advance, no agent
+
+
+def test_orchestrator_records_prompt_version_on_failure(
+    conn, orchestrator, monkeypatch
+):
+    """When a stage raises, the FAILED_* transition records prompt_version too."""
+    def boom(self, video_id=None):
+        raise RuntimeError("script blew up")
+    monkeypatch.setattr(ScriptAgent, "generate", boom)
+
+    vid = create_video(conn, "test", "pv-failure")
+    orchestrator.process_video(vid)
+
+    row = conn.execute(
+        "SELECT prompt_version, error FROM state_transitions "
+        "WHERE video_id=? AND to_state='FAILED_SCRIPT'",
+        (vid,),
+    ).fetchone()
+    assert row is not None, "expected a FAILED_SCRIPT transition row"
+    assert row["prompt_version"] == "v1"
+    assert "script blew up" in (row["error"] or "")
+
+
 def test_stage_fail_map_covers_new_order():
     """Every non-terminal stage must map to a FAILED_* target."""
     from ytagent.orchestrator import PIPELINE_STAGES, STAGE_FAIL_MAP

@@ -29,6 +29,16 @@ STAGE_FAIL_MAP = {
     PipelineState.SEO_DONE:    PipelineState.FAILED_PRODUCTION,
 }
 
+# Maps the orchestrator's agent_name strings to their classes so we can read
+# class-level attributes (e.g. prompt_version) without instantiating an agent.
+# Used on both success and failure transitions, where the failure case must
+# work even if the agent constructor itself raised.
+AGENT_CLASS = {
+    "script":        ScriptAgent,
+    "seo_thumbnail": SeoThumbnailAgent,
+    "production":    ProductionAgent,
+}
+
 
 class Orchestrator:
     """Pipeline orchestrator: advances one video at a time through all stages.
@@ -78,6 +88,15 @@ class Orchestrator:
                 f"{from_state.value} -> {to_state.value}"
             )
 
+            # Capture prompt_version from the agent CLASS (not instance) so it
+            # survives constructor failures. None for the auto-advance step
+            # (agent_name is None) and for ProductionAgent (no LLM).
+            prompt_version = (
+                getattr(AGENT_CLASS[agent_name], "prompt_version", None)
+                if agent_name in AGENT_CLASS
+                else None
+            )
+
             try:
                 if agent_name:
                     ch = self.conn.execute(
@@ -107,7 +126,7 @@ class Orchestrator:
                         logger.info(
                             f"[orchestrator] Agent '{agent_name}' would run here (stub)"
                         )
-                advance_state(self.conn, video_id, to_state)
+                advance_state(self.conn, video_id, to_state, prompt_version=prompt_version)
             except Exception as e:
                 fail_state = STAGE_FAIL_MAP.get(from_state)
                 # Guard: agent may have already advanced to FAILED state internally
@@ -127,7 +146,7 @@ class Orchestrator:
                         f"[orchestrator] Video {video_id} failed at "
                         f"{from_state.value}: {e}. Marking for retry..."
                     )
-                    advance_state(self.conn, video_id, fail_state, error=str(e))
+                    advance_state(self.conn, video_id, fail_state, error=str(e), prompt_version=prompt_version)
                     # Return current state; caller may re-invoke process_video to retry
                 else:
                     logger.error(
@@ -135,7 +154,7 @@ class Orchestrator:
                         f"at {from_state.value}: {e}"
                     )
                     if fail_state:
-                        advance_state(self.conn, video_id, fail_state, error=str(e))
+                        advance_state(self.conn, video_id, fail_state, error=str(e), prompt_version=prompt_version)
                 return PipelineState(
                     self.conn.execute(
                         "SELECT state FROM videos WHERE id=?", (video_id,)
