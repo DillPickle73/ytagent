@@ -99,7 +99,12 @@ CREATE TABLE IF NOT EXISTS rejection_feedback (
 
 
 def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
-    """Initialize SQLite database with all 6 tables and WAL mode enabled."""
+    """Initialize SQLite database with all tables and WAL mode enabled.
+
+    Idempotent: running against an already-initialized DB is a no-op. Schema
+    additions use ALTER TABLE wrapped in OperationalError-swallow because
+    SQLite has no ADD COLUMN IF NOT EXISTS.
+    """
     if db_path != ":memory:":
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, check_same_thread=False)
@@ -118,5 +123,15 @@ def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
         CREATE_REJECTION_FEEDBACK,
     ]:
         conn.execute(stmt)
+    # Week 1 observability migrations. SQLite has no ADD COLUMN IF NOT EXISTS;
+    # the OperationalError swallow is the canonical idempotency pattern.
+    try:
+        conn.execute("ALTER TABLE state_transitions ADD COLUMN prompt_version TEXT")
+    except sqlite3.OperationalError:
+        pass
+    try:
+        conn.execute("ALTER TABLE videos ADD COLUMN verified_at TEXT")
+    except sqlite3.OperationalError:
+        pass
     conn.commit()
     return conn

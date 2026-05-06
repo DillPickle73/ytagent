@@ -43,3 +43,36 @@ def test_wal_mode(tmp_path):
     mode = file_conn.execute("PRAGMA journal_mode").fetchone()[0]
     file_conn.close()
     assert mode == "wal"
+
+
+def test_state_transitions_has_prompt_version(conn):
+    cols = [r[1] for r in conn.execute(
+        "PRAGMA table_info(state_transitions)"
+    ).fetchall()]
+    assert "prompt_version" in cols
+
+
+def test_videos_has_verified_at(conn):
+    cols = [r[1] for r in conn.execute(
+        "PRAGMA table_info(videos)"
+    ).fetchall()]
+    assert "verified_at" in cols
+
+
+def test_init_db_idempotent_on_already_migrated(tmp_path):
+    """Running init_db() twice on the same file must not raise (no SQLite
+    'duplicate column' error). The columns should still be present after the
+    second call."""
+    db_file = str(tmp_path / "idem.db")
+    c1 = init_db(db_file)
+    c1.close()
+    c2 = init_db(db_file)  # must not raise
+    cols_st = [r[1] for r in c2.execute(
+        "PRAGMA table_info(state_transitions)"
+    ).fetchall()]
+    cols_v = [r[1] for r in c2.execute(
+        "PRAGMA table_info(videos)"
+    ).fetchall()]
+    c2.close()
+    assert "prompt_version" in cols_st
+    assert "verified_at" in cols_v
