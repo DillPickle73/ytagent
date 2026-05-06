@@ -59,6 +59,7 @@ class ProductionAgent(BaseAgent):
 
     name = "production"
     fixture_file = "production_fixture.json"
+    prompt_version: str | None = None
 
     def __init__(
         self,

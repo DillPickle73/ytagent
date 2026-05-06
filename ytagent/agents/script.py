@@ -146,6 +146,7 @@ class ScriptAgent(BaseAgent):
 
     name = "script"
     fixture_file = "script_fixture.json"
+    prompt_version = "v1"
 
     def __init__(
         self,

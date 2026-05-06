@@ -153,6 +153,7 @@ class SeoThumbnailAgent(BaseAgent):
 
     name = "seo_thumbnail"
     fixture_file = "seo_thumbnail_fixture.json"
+    prompt_version = "v1"
 
     def __init__(
         self,

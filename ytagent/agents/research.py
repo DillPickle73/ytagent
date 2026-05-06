@@ -310,6 +310,7 @@ class ResearchAgent(BaseAgent):
 
     name = "research"
     fixture_file = "research_fixture.json"
+    prompt_version = "v1"
 
     def __init__(
         self,
