@@ -123,15 +123,18 @@ def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
         CREATE_REJECTION_FEEDBACK,
     ]:
         conn.execute(stmt)
-    # Week 1 observability migrations. SQLite has no ADD COLUMN IF NOT EXISTS;
-    # the OperationalError swallow is the canonical idempotency pattern.
-    try:
-        conn.execute("ALTER TABLE state_transitions ADD COLUMN prompt_version TEXT")
-    except sqlite3.OperationalError:
-        pass
-    try:
-        conn.execute("ALTER TABLE videos ADD COLUMN verified_at TEXT")
-    except sqlite3.OperationalError:
-        pass
+    # Week 1 observability migrations. SQLite has no ADD COLUMN IF NOT EXISTS,
+    # so we ALTER and swallow only the "duplicate column" OperationalError —
+    # any other failure (locked DB, missing table, syntax) re-raises so real
+    # bugs aren't masked by the idempotency dance.
+    for ddl in (
+        "ALTER TABLE state_transitions ADD COLUMN prompt_version TEXT",
+        "ALTER TABLE videos ADD COLUMN verified_at TEXT",
+    ):
+        try:
+            conn.execute(ddl)
+        except sqlite3.OperationalError as e:
+            if "duplicate column name" not in str(e).lower():
+                raise
     conn.commit()
     return conn
