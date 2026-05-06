@@ -117,3 +117,39 @@ def test_failed_seo_retries_from_scripted(conn):
     advance_state(conn, vid, PipelineState.SCRIPTED)
     row = conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
     assert row["state"] == "SCRIPTED"
+
+
+def test_advance_state_writes_prompt_version(conn):
+    vid = create_video(conn, "test", "pv-1")
+    advance_state(conn, vid, PipelineState.SCRIPTED, prompt_version="v1")
+    row = conn.execute(
+        "SELECT prompt_version FROM state_transitions WHERE video_id=?",
+        (vid,),
+    ).fetchone()
+    assert row["prompt_version"] == "v1"
+
+
+def test_advance_state_default_prompt_version_is_null(conn):
+    """Backward compat: existing call sites that don't pass prompt_version
+    must still work and store NULL."""
+    vid = create_video(conn, "test", "pv-2")
+    advance_state(conn, vid, PipelineState.SCRIPTED)  # no kwarg
+    row = conn.execute(
+        "SELECT prompt_version FROM state_transitions WHERE video_id=?",
+        (vid,),
+    ).fetchone()
+    assert row["prompt_version"] is None
+
+
+def test_advance_state_prompt_version_on_failure_path(conn):
+    """prompt_version threads through FAILED_* transitions too — needed
+    because diagnostic value is highest when a stage fails."""
+    vid = create_video(conn, "test", "pv-3")
+    advance_state(conn, vid, PipelineState.FAILED_SCRIPT,
+                  error="boom", prompt_version="v2")
+    row = conn.execute(
+        "SELECT prompt_version, error FROM state_transitions WHERE video_id=?",
+        (vid,),
+    ).fetchone()
+    assert row["prompt_version"] == "v2"
+    assert row["error"] == "boom"

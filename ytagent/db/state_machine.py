@@ -51,12 +51,15 @@ def advance_state(
     video_id: int,
     to_state: PipelineState,
     error: str | None = None,
+    prompt_version: str | None = None,
 ) -> None:
     """Transition a video to a new state, enforcing valid transitions.
 
     Raises ValueError if the video is not found or the transition is invalid.
     Increments retry_count when transitioning into a FAILED_* state.
-    Logs every transition to the state_transitions audit table.
+    Logs every transition to the state_transitions audit table, recording the
+    optional prompt_version so we can correlate quality regressions with
+    specific prompt revisions.
     """
     row = conn.execute(
         "SELECT state, channel_id FROM videos WHERE id = ?", (video_id,)
@@ -89,8 +92,16 @@ def advance_state(
 
     conn.execute(
         "INSERT INTO state_transitions "
-        "(video_id, channel_id, from_state, to_state, error, ts) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (video_id, channel_id, from_state.value, to_state.value, error, now),
+        "(video_id, channel_id, from_state, to_state, error, ts, prompt_version) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (
+            video_id,
+            channel_id,
+            from_state.value,
+            to_state.value,
+            error,
+            now,
+            prompt_version,
+        ),
     )
     conn.commit()
