@@ -1,0 +1,38 @@
+{
+  "ts": "2026-05-13T04:47:33.987807+00:00",
+  "git_sha": "fd76444",
+  "model": "gemma-4",
+  "n_videos": 1,
+  "videos": [
+    {
+      "video_id": 13,
+      "topic_slug": "bench-0-20260513T032108",
+      "stages": {
+        "script": {
+          "duration_s": 49.324584,
+          "tokens_in": 1267,
+          "tokens_out": 544,
+          "tok_s": 36.72
+        },
+        "seo_thumbnail": {
+          "duration_s": 74.011756,
+          "tokens_in": 1022,
+          "tokens_out": 1105,
+          "tok_s": 28.74
+        },
+        "production": {
+          "duration_s": 5062.517698
+        }
+      },
+      "total_s": 5185.85
+    }
+  ],
+  "aggregate": {
+    "avg_total_s": 5185.85,
+    "avg_script_tok_s": 36.72,
+    "avg_seo_tok_s": 28.74,
+    "avg_script_duration_s": 49.32,
+    "avg_seo_duration_s": 74.01,
+    "avg_production_duration_s": 5062.52
+  }
+}
