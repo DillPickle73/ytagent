@@ -430,6 +430,97 @@ def test_produce_pillow_fallback(agent, db, tmp_path, monkeypatch):
     )
 
 
+def test_produce_duration_assertion_adapts_to_scene_count(agent, db, tmp_path, monkeypatch):
+    """Regression: produce() used to hard-code a 40s lower bound on the
+    output video duration, which broke for any script <9 lines. The lower
+    bound now floors on the sum of scene durations so short scripts (and
+    fixture-audio runs) still pass."""
+    import shutil as _sh
+    if _sh.which("ffmpeg") is None:
+        pytest.skip("ffmpeg not on PATH")
+    import subprocess as sp
+    import ytagent.agents.production as prod_module
+
+    monkeypatch.setenv("YTAGENT_MOCK", "0")
+    monkeypatch.setenv("WAN2GP_ROOT", "")
+    monkeypatch.setenv("WAN2GP_PYTHON", "")
+    monkeypatch.setenv("USE_AI_VIDEO", "0")
+    agent._mock = False
+
+    monkeypatch.setattr(
+        prod_module.ProductionAgent,
+        "generate_captions",
+        lambda self, wav_path: [],
+    )
+
+    def short_audio(self, narration_text, output_path):
+        import numpy as np
+        import soundfile as sf
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        sf.write(str(output_path), np.zeros(24000 * 1, dtype=np.float32), 24000)
+        return {"path": str(output_path), "duration": 1.0, "sample_rate": 24000}
+
+    monkeypatch.setattr(prod_module.ProductionAgent, "generate_audio", short_audio)
+
+    from moviepy import CompositeVideoClip
+
+    def short_video_write(self, filename, **kwargs):
+        # testsrc gives non-trivial bitrate so the output clears the 100 KB
+        # size assertion that lives next to the duration check we're testing
+        sp.run(
+            [
+                "ffmpeg", "-y", "-f", "lavfi",
+                "-i", "testsrc=size=720x1280:rate=30:duration=30",
+                "-f", "lavfi",
+                "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
+                "-shortest",
+                "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-t", "30",
+                str(filename),
+            ],
+            capture_output=True, check=True,
+        )
+
+    monkeypatch.setattr(
+        CompositeVideoClip, "write_videofile", short_video_write, raising=False,
+    )
+    monkeypatch.setattr(
+        CompositeVideoClip, "close", lambda self: None, raising=False,
+    )
+
+    fixture = Path("ytagent/agents/fixtures/script_fixture.json")
+    script_data = json.loads(fixture.read_text())
+    # Truncate the script to 6 lines so the expected total is ~30s
+    script_data["lines"] = script_data["lines"][:6]
+    topic_slug = script_data["topic_slug"]
+
+    vid = create_video(db, "test", topic_slug)
+    advance_state(db, vid, PipelineState.SCRIPTED)
+
+    script_dir = tmp_path / "data" / "test" / "scripts"
+    script_dir.mkdir(parents=True)
+    (script_dir / f"{topic_slug}.json").write_text(json.dumps(script_data))
+
+    original_path = prod_module.Path
+
+    def patched_path_factory(*args, **kwargs):
+        path_str = str(args[0]) if args else ""
+        if path_str == "data":
+            return tmp_path / "data"
+        return original_path(*args, **kwargs)
+
+    monkeypatch.setattr(prod_module, "Path", patched_path_factory)
+
+    # The actual assertion lives inside produce(); we just need it to NOT
+    # raise on a 30s video. If the old 40s floor were still in effect this
+    # would fail with "Video duration 30.0s outside 40-65s range".
+    result = agent.produce(vid)
+    assert result["mock"] is False
+    assert 25.0 <= result["video_duration"] <= 35.0
+
+
 def test_make_scene_moviepy_clip_routes_video_vs_image(agent, tmp_path):
     """VIDG-02/03: _make_scene_moviepy_clip returns VideoFileClip for video_path
     scenes (wan2gp output) and ImageClip for image_path scenes (Pillow fallback).

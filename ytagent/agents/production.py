@@ -699,9 +699,18 @@ class ProductionAgent(BaseAgent):
         )
         data = json_mod.loads(probe.stdout)
         duration = float(data["format"]["duration"])
-        assert 40.0 <= duration <= 65.0, (
-            f"Video duration {duration:.1f}s outside 40-65s range "
-            f"(9 wan2gp clips × ~5s = ~45s; 9 audio-fit clips ≤ ~62s)"
+        # The hard cap is the Shorts limit (60s + 5s tolerance). The lower
+        # bound used to be a flat 40s, but that assumes the script always
+        # generates ~9 lines; shorter scripts (4-7 lines) produce 20-35s
+        # videos that are still valid Shorts. Floor the minimum on the
+        # actual sum of scene durations so MoviePy truncation still trips
+        # the assertion.
+        expected_total_s = sum(sv["duration"] for sv in scene_visuals)
+        min_duration_s = min(40.0, expected_total_s * 0.90)
+        assert min_duration_s <= duration <= 65.0, (
+            f"Video duration {duration:.1f}s outside "
+            f"{min_duration_s:.1f}-65s range (expected ~{expected_total_s:.1f}s "
+            f"from {len(scene_visuals)} scenes)"
         )
         has_audio = any(s["codec_type"] == "audio" for s in data.get("streams", []))
         assert has_audio, "No audio track in output video"
