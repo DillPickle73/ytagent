@@ -426,14 +426,27 @@ class ScriptAgent(BaseAgent):
     def _save(self, script: dict, video_id: int | None) -> Path:
         """Write script JSON to data/{channel_id}/scripts/{topic_slug}.json.
 
+        When video_id is provided, the filename uses videos.topic_slug (the DB
+        input the rest of the pipeline keys on) — not script['topic_slug'],
+        which the LLM derives from the headline and won't match what
+        seo_thumbnail.py reads back.
+
         Also logs structure to structure_log table via _log_structure.
         """
-        out_path = Path(f"data/{self.channel_id}/scripts/{script['topic_slug']}.json")
+        slug = script["topic_slug"]
+        if video_id is not None:
+            row = self.conn.execute(
+                "SELECT topic_slug FROM videos WHERE id=?", (video_id,)
+            ).fetchone()
+            if row is not None and row["topic_slug"]:
+                slug = row["topic_slug"]
+                script["topic_slug"] = slug
+        out_path = Path(f"data/{self.channel_id}/scripts/{slug}.json")
         out_path.parent.mkdir(parents=True, exist_ok=True)
         with open(out_path, "w") as f:
             json.dump(script, f, indent=2)
         logger.info(
-            f"[script] Saved script to data/{self.channel_id}/scripts/{script['topic_slug']}.json"
+            f"[script] Saved script to data/{self.channel_id}/scripts/{slug}.json"
         )
         self._log_structure(script, video_id)
         return out_path

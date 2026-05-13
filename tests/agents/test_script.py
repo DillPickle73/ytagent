@@ -389,3 +389,22 @@ def test_get_recent_combos(conn):
     assert ("shocking_stat", "mystery_reveal") not in returned_pairs
     # The most recent row should be present
     assert ("shocking_stat", "underdog_rise") in returned_pairs
+
+
+def test_save_uses_db_topic_slug_when_video_id_provided(conn, tmp_path, monkeypatch):
+    """Regression: _save must key the filename on videos.topic_slug, not the
+    LLM-derived slug — seo_thumbnail reads back using the DB slug, so a
+    mismatch silently breaks the pipeline at SEO stage."""
+    monkeypatch.chdir(tmp_path)
+    video_id = create_video(conn, "test-channel", "demo-topic")
+    agent = _make_agent(conn)
+
+    script = dict(VALID_SCRIPT)
+    script["topic_slug"] = "llm-derived-different-slug"
+    script["lines"] = list(VALID_SCRIPT["lines"])
+
+    out_path = agent._save(script, video_id=video_id)
+
+    assert out_path.name == "demo-topic.json"
+    assert out_path.exists()
+    assert script["topic_slug"] == "demo-topic"
