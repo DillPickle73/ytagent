@@ -127,7 +127,16 @@ class Orchestrator:
                         logger.info(
                             f"[orchestrator] Agent '{agent_name}' would run here (stub)"
                         )
-                advance_state(self.conn, video_id, to_state, prompt_version=prompt_version)
+                # Some agents (e.g. SeoThumbnailAgent) advance state internally
+                # on success. Skip the redundant transition so we don't get
+                # "Invalid transition SEO_DONE -> SEO_DONE".
+                current_after = PipelineState(
+                    self.conn.execute(
+                        "SELECT state FROM videos WHERE id=?", (video_id,)
+                    ).fetchone()["state"]
+                )
+                if current_after != to_state:
+                    advance_state(self.conn, video_id, to_state, prompt_version=prompt_version)
             except Exception as e:
                 fail_state = STAGE_FAIL_MAP.get(from_state)
                 # Guard: agent may have already advanced to FAILED state internally

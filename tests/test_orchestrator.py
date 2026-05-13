@@ -141,6 +141,28 @@ def test_script_agent_failure_marks_failed(conn, monkeypatch):
     assert final == PipelineState.FAILED_SCRIPT
 
 
+def test_orchestrator_skips_redundant_success_advance(conn, monkeypatch):
+    """Regression: SeoThumbnailAgent advances to SEO_DONE internally; the
+    orchestrator must NOT then try SEO_DONE -> SEO_DONE (invalid transition)."""
+    from ytagent.db.state_machine import advance_state
+
+    monkeypatch.setattr(ScriptAgent, "generate", lambda self, video_id=None: VALID_SCRIPT)
+
+    def seo_that_advances(self, video_id):
+        advance_state(self.conn, video_id, PipelineState.SEO_DONE)
+        return {"mock": True}
+
+    monkeypatch.setattr(SeoThumbnailAgent, "generate_metadata", seo_that_advances)
+    monkeypatch.setattr(ProductionAgent, "produce", lambda self, video_id: _MOCK_PRODUCE_RESULT)
+
+    config = AppConfig()
+    orchestrator = Orchestrator(conn, config)
+    vid = create_video(conn, "test-channel", "topic-idempotent")
+    final = orchestrator.process_video(vid)
+
+    assert final == PipelineState.PENDING_APPROVAL
+
+
 def test_pipeline_stages_run_seo_before_production():
     """VRAM-01: all LLM agents must run before production."""
     from ytagent.orchestrator import PIPELINE_STAGES
