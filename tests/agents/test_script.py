@@ -391,6 +391,41 @@ def test_get_recent_combos(conn):
     assert ("shocking_stat", "underdog_rise") in returned_pairs
 
 
+def test_definition_rejection_feeds_hook_back_to_llm(conn, monkeypatch):
+    """On definition_hook rejection, the next attempt must include the actual
+    offending hook text in the rejection_reason -- without it the LLM keeps
+    producing the same 'X thinks Y is...' pattern across all 3 attempts."""
+    _write_topic_queue("test-channel")
+    agent = _make_agent(conn)
+    agent._mock = False
+
+    seen_rejection_reasons = []
+
+    def fail_first_succeed_second(top_topic, excluded, rejection_reason=None, **kwargs):
+        seen_rejection_reasons.append(rejection_reason)
+        if rejection_reason is None:
+            # First attempt: definition-style hook
+            bad = dict(VALID_SCRIPT)
+            bad["lines"] = [
+                {"narration": "Nvidia is the king of AI but shocking truth.",
+                 "b_roll": "Wide", "section": "hook"},
+                {"narration": "But truth is shocking.", "b_roll": "Close", "section": "setup"},
+            ]
+            return bad
+        # Subsequent attempt: valid script
+        return dict(VALID_SCRIPT, lines=list(VALID_SCRIPT["lines"]))
+
+    monkeypatch.setattr(agent, "_call_with_tools", fail_first_succeed_second)
+    agent.generate()
+
+    assert len(seen_rejection_reasons) >= 2
+    assert seen_rejection_reasons[0] is None
+    second_reason = seen_rejection_reasons[1]
+    assert second_reason is not None
+    assert "definition_hook" in second_reason
+    assert "Nvidia is the king of AI" in second_reason
+
+
 def test_save_uses_db_topic_slug_when_video_id_provided(conn, tmp_path, monkeypatch):
     """Regression: _save must key the filename on videos.topic_slug, not the
     LLM-derived slug — seo_thumbnail reads back using the DB slug, so a

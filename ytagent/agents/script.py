@@ -231,10 +231,23 @@ class ScriptAgent(BaseAgent):
                 self._save(script, video_id)
                 return script
             else:
-                last_rejection_reason = reason
                 hook_preview = ""
                 if script.get("lines"):
                     hook_preview = script["lines"][0]["narration"][:60]
+                # Pass the actual rejected hook back to the LLM, not just the
+                # rule name -- without the example, Gemma keeps producing the
+                # same pattern across all 3 attempts.
+                if reason == "definition_hook" and hook_preview:
+                    last_rejection_reason = (
+                        f"definition_hook -- the previous hook was {hook_preview!r}. "
+                        f"It started with a 'subject is/are ...' pattern that reads "
+                        f"like a dictionary. Write a hook that starts with a "
+                        f"statistic, question, in-medias-res mini-story, or "
+                        f"controversial assertion -- NOT 'Everyone is...', "
+                        f"'Everyone thinks X is...', '<noun> is...'."
+                    )
+                else:
+                    last_rejection_reason = reason
                 logger.warning(
                     f"[script] Attempt {attempt + 1} rejected -- "
                     f"rule={reason} hook={hook_preview!r}"
