@@ -107,12 +107,12 @@ class Orchestrator:
                         agent = ScriptAgent(conn=self.conn, config=self.config, channel_id=ch)
                         agent.generate(video_id=video_id)
                     elif agent_name == "production":
-                        # VRAM-02/03: kill llama-server before wan2gp subprocess starts.
+                        # VRAM-02/03: evict the LM Studio model before wan2gp starts.
                         # Failure is logged inside unload_llm; we never block on it.
                         unload_ok = unload_llm(
                             enabled=self.config.agents.llm_unload_enabled,
                             timeout_s=self.config.agents.llm_unload_timeout_s,
-                            port=self.config.agents.llm_port,
+                            model=self.config.agents.llm_model,
                         )
                         logger.info(
                             f"[orchestrator] VRAM handoff: unload_ok={unload_ok}; "

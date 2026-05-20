@@ -4,7 +4,7 @@ pipeline:
   upload_cadence_per_week: 4
 
 agents:
-  llm_url: "http://localhost:8080/v1"
+  llm_url: "http://localhost:1234/v1"
   llm_model: "gemma-4"
   max_tokens: 4096
 

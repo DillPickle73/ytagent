@@ -1,16 +1,15 @@
-"""VRAM handoff helper (Week 2 llama-server migration).
+"""VRAM handoff helper (VRAM-02/03).
 
-Frees GPU VRAM before the production stage by terminating the llama-server
-process that is listening on the LLM port.
+Shells out to LM Studio's bundled `lms` CLI to evict the currently-loaded
+model from GPU VRAM before ProductionAgent starts wan2gp. Failures are
+swallowed and reported as a bool so the orchestrator can warn and continue
+(VRAM-03). Never raises.
 
-Why kill the process (vs. LM Studio's old `lms unload`)? LM Studio kept its
-server alive and merely evicted the model from VRAM, lazy-reloading on the next
-request. llama-server ties the model to the process lifetime — there is no
-"unload but keep serving". So freeing VRAM means terminating the process;
-re-spawn it with scripts/start_llm.ps1 before the next pipeline run.
-
-Failures are swallowed and reported as a bool so the orchestrator can warn and
-continue (VRAM-03). Never raises.
+Note: this stayed on the `lms` CLI rather than migrating to a raw llama-server
+process-kill — benchmarking showed LM Studio's tuned CUDA engine is ~1.6x
+faster than the public llama.cpp builds on this Blackwell GPU, so LM Studio
+remains the backend. `lms unload` evicts the model while keeping the server
+alive, which is exactly the handoff we want.
 """
 from __future__ import annotations
 
@@ -19,26 +18,22 @@ import subprocess
 from loguru import logger
 
 
-def unload_llm(enabled: bool, timeout_s: float, port: int = 8080) -> bool:
-    """Terminate the llama-server process listening on ``port`` to free VRAM.
+def unload_llm(
+    enabled: bool,
+    timeout_s: float,
+    model: str | None = None,
+) -> bool:
+    """Evict the LM Studio model via `lms unload`.
 
-    Returns True on success, including when disabled and when nothing is
-    listening (idempotent — a no-op is a success). Returns False on timeout,
-    missing PowerShell, nonzero exit, or unexpected OSError. Never raises.
+    Returns True on success (including when disabled). Returns False on any
+    failure path — `lms` missing, nonzero exit, timeout, unexpected OSError.
+    Never raises.
     """
     if not enabled:
         logger.info("[vram] LLM unload disabled by config; skipping")
         return True
 
-    # Windows-native: find the PID owning the listen port and force-kill it.
-    # SilentlyContinue makes "nothing listening" a clean no-op (exit 0).
-    ps_script = (
-        f"$c = Get-NetTCPConnection -LocalPort {port} -State Listen "
-        f"-ErrorAction SilentlyContinue; "
-        f"if ($c) {{ $c.OwningProcess | Sort-Object -Unique | "
-        f"ForEach-Object {{ Stop-Process -Id $_ -Force }} }}"
-    )
-    cmd = ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_script]
+    cmd = ["lms", "unload", model] if model else ["lms", "unload", "--all"]
     try:
         result = subprocess.run(
             cmd,
@@ -49,25 +44,23 @@ def unload_llm(enabled: bool, timeout_s: float, port: int = 8080) -> bool:
         )
     except FileNotFoundError:
         logger.warning(
-            "[vram] `powershell` not on PATH; cannot unload llama-server. "
-            "Set llm_unload_enabled=false to silence this warning."
+            "[vram] `lms` CLI not on PATH; skipping unload. Install LM Studio "
+            "or set llm_unload_enabled=false to silence this warning."
         )
         return False
     except subprocess.TimeoutExpired:
-        logger.warning(f"[vram] LLM unload timed out after {timeout_s}s")
+        logger.warning(f"[vram] `lms unload` timed out after {timeout_s}s")
         return False
     except OSError as e:
-        logger.warning(f"[vram] LLM unload raised unexpected OSError: {e}")
+        logger.warning(f"[vram] `lms unload` raised unexpected OSError: {e}")
         return False
 
     if result.returncode == 0:
-        logger.info(
-            f"[vram] llama-server on port {port} terminated (or none running)"
-        )
+        logger.info(f"[vram] LLM unload ok: {result.stdout.strip()}")
         return True
 
     tail = (result.stderr or result.stdout or "").strip()
     logger.warning(
-        f"[vram] LLM unload exit={result.returncode}; continuing. stderr: {tail}"
+        f"[vram] `lms unload` exit={result.returncode}; continuing. stderr: {tail}"
     )
     return False

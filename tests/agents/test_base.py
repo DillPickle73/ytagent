@@ -49,7 +49,7 @@ def test_client_uses_llm_url(tmp_path, monkeypatch):
     assert agent._mock is False
     assert agent._client is not None
     assert agent._client.base_url.host == "localhost"
-    assert agent._client.base_url.port == 8080
+    assert agent._client.base_url.port == 1234
     assert agent.model == "gemma-4"
 
 

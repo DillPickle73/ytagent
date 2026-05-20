@@ -22,7 +22,7 @@ class BaseAgent:
 
     Provides:
     - Mock mode activated via YTAGENT_MOCK=1 env var (returns fixture response)
-    - OpenAI-compatible client targeting llama-server at configurable URL
+    - OpenAI-compatible client targeting the LLM server (LM Studio) at configurable URL
     - Retry with exponential backoff on transient API errors (2s, 4s, 8s)
     - Per-agent loguru file sink (deduped to avoid duplicate log entries)
     - Token-only cost tracking appended to data/{channel_id}/logs/api_costs.json
@@ -42,9 +42,9 @@ class BaseAgent:
                 llm_url = config.agents.llm_url
                 llm_model = config.agents.llm_model
             else:
-                llm_url = "http://localhost:8080/v1"
+                llm_url = "http://localhost:1234/v1"
                 llm_model = "gemma-4"
-            self._client = OpenAI(api_key="llama-server", base_url=llm_url)
+            self._client = OpenAI(api_key="lm-studio", base_url=llm_url)
             self.model = llm_model
         else:
             self._client = None
@@ -89,12 +89,11 @@ class BaseAgent:
                 )
                 content = response.choices[0].message.content
                 if not (content and content.strip()):
-                    # llama-server parses Gemma's reasoning into a separate
-                    # reasoning_content field. Empty content means the token
-                    # budget was spent on reasoning before the answer channel
-                    # was reached — fail loudly instead of handing "" to the
-                    # JSON parser three stages downstream. Not retried: the same
-                    # max_tokens would reproduce it.
+                    # Empty content means Gemma's reasoning consumed the whole
+                    # token budget before the answer channel was reached. Fail
+                    # loudly instead of handing "" to the JSON parser three
+                    # stages downstream. Not retried: the same max_tokens would
+                    # reproduce it.
                     out_tok = response.usage.completion_tokens if response.usage else "?"
                     raise ValueError(
                         f"[{self.name}] LLM returned empty content "

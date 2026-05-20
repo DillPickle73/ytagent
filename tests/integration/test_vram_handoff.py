@@ -21,8 +21,8 @@ def test_unload_called_once_before_production(staged_video, monkeypatch):
     orch, vid = staged_video
     calls: list[dict] = []
 
-    def fake_unload(*, enabled, timeout_s, port=None):
-        calls.append({"enabled": enabled, "timeout_s": timeout_s, "port": port})
+    def fake_unload(*, enabled, timeout_s, model=None):
+        calls.append({"enabled": enabled, "timeout_s": timeout_s, "model": model})
         return True
 
     monkeypatch.setattr(
@@ -35,7 +35,7 @@ def test_unload_called_once_before_production(staged_video, monkeypatch):
 
     assert len(calls) == 1
     assert calls[0]["enabled"] is True
-    assert calls[0]["port"] == AppConfig().agents.llm_port
+    assert calls[0]["model"] == AppConfig().agents.llm_model
     MockProd.assert_called_once()
 
 

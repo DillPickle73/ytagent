@@ -1,4 +1,4 @@
-"""Unit tests for ytagent/tools/vram.py — llama-server VRAM unload."""
+"""Unit tests for ytagent/tools/vram.py — LM Studio unload wrapper."""
 import subprocess
 from unittest.mock import patch, MagicMock
 
@@ -13,22 +13,22 @@ def test_disabled_returns_true_without_subprocess():
 
 
 def test_success_returns_true():
-    """A clean exit from the PowerShell kill returns True."""
-    fake = MagicMock(returncode=0, stdout="", stderr="")
+    """A clean exit from `lms unload --all` returns True."""
+    fake = MagicMock(returncode=0, stdout="Unloaded 1 model", stderr="")
     with patch("ytagent.tools.vram.subprocess.run", return_value=fake) as mock_run:
-        assert unload_llm(enabled=True, timeout_s=10.0, port=8080) is True
+        assert unload_llm(enabled=True, timeout_s=10.0) is True
         args, kwargs = mock_run.call_args
-        assert args[0][0] == "powershell"
-        assert "8080" in " ".join(args[0])
+        assert args[0][0] == "lms"
+        assert "unload" in args[0]
         assert kwargs["timeout"] == 10.0
         assert kwargs["check"] is False
 
 
-def test_missing_powershell_returns_false():
-    """FileNotFoundError (powershell not on PATH) is caught and returns False."""
+def test_missing_lms_returns_false():
+    """FileNotFoundError (lms not on PATH) is caught and returns False."""
     with patch(
         "ytagent.tools.vram.subprocess.run",
-        side_effect=FileNotFoundError("[WinError 2] cannot find powershell"),
+        side_effect=FileNotFoundError("[WinError 2] cannot find lms"),
     ):
         assert unload_llm(enabled=True, timeout_s=10.0) is False
 
@@ -37,22 +37,31 @@ def test_timeout_returns_false():
     """subprocess.TimeoutExpired is caught and returns False."""
     with patch(
         "ytagent.tools.vram.subprocess.run",
-        side_effect=subprocess.TimeoutExpired(cmd=["powershell"], timeout=1.0),
+        side_effect=subprocess.TimeoutExpired(cmd=["lms"], timeout=1.0),
     ):
         assert unload_llm(enabled=True, timeout_s=1.0) is False
 
 
 def test_nonzero_exit_returns_false():
     """Nonzero return code reports failure without raising."""
-    fake = MagicMock(returncode=1, stdout="", stderr="access denied")
+    fake = MagicMock(returncode=1, stdout="", stderr="no model loaded")
     with patch("ytagent.tools.vram.subprocess.run", return_value=fake):
         assert unload_llm(enabled=True, timeout_s=10.0) is False
 
 
-def test_custom_port_in_command():
-    """The configured port is embedded in the PowerShell command."""
+def test_specific_model_passed_when_provided():
+    """When `model` is supplied, `lms unload <model>` is called."""
     fake = MagicMock(returncode=0, stdout="", stderr="")
     with patch("ytagent.tools.vram.subprocess.run", return_value=fake) as mock_run:
-        unload_llm(enabled=True, timeout_s=10.0, port=9999)
+        unload_llm(enabled=True, timeout_s=10.0, model="gemma-4")
         args, _ = mock_run.call_args
-        assert "9999" in " ".join(args[0])
+        assert args[0] == ["lms", "unload", "gemma-4"]
+
+
+def test_no_model_uses_unload_all():
+    """When `model` is None, `lms unload --all` is called."""
+    fake = MagicMock(returncode=0, stdout="", stderr="")
+    with patch("ytagent.tools.vram.subprocess.run", return_value=fake) as mock_run:
+        unload_llm(enabled=True, timeout_s=10.0, model=None)
+        args, _ = mock_run.call_args
+        assert args[0] == ["lms", "unload", "--all"]

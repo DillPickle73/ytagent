@@ -12,7 +12,7 @@ def test_load_config_defaults(tmp_path, monkeypatch):
     config = loader.load_config(str(tmp_path / "config.yaml"))
     assert config.pipeline.max_retries == 2
     assert config.default_channel_id == "default"
-    assert config.agents.llm_url == "http://localhost:8080/v1"
+    assert config.agents.llm_url == "http://localhost:1234/v1"
     assert config.agents.llm_model == "gemma-4"
     assert not hasattr(config.agents, "default_model")
     assert not hasattr(config.agents, "script_model")
