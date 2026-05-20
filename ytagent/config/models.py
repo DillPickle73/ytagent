@@ -8,14 +8,15 @@ class PipelineConfig(BaseModel):
 
 
 class AgentsConfig(BaseModel):
-    lm_studio_url: str = "http://localhost:1234/v1"
-    lm_studio_model: str = "gemma-4"
+    llm_url: str = "http://localhost:8080/v1"
+    llm_model: str = "gemma-4"
     max_tokens: int = 4096
-    # Phase 9 (VRAM-02/03): unload LM Studio model before video generation.
-    # Disabled for tests that do not want to touch the `lms` CLI and for users
-    # running LM Studio on a separate machine.
-    lm_studio_unload_enabled: bool = True
-    lm_studio_unload_timeout_s: float = 10.0
+    # Week 2 (llama-server migration): free VRAM before the GPU-heavy video
+    # stage by terminating the llama-server process on llm_port. Disable for
+    # tests, or when the LLM server runs on a separate machine.
+    llm_unload_enabled: bool = True
+    llm_unload_timeout_s: float = 10.0
+    llm_port: int = 8080
 
 
 class VideoConfig(BaseModel):

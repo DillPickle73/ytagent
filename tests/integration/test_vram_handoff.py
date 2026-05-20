@@ -21,12 +21,12 @@ def test_unload_called_once_before_production(staged_video, monkeypatch):
     orch, vid = staged_video
     calls: list[dict] = []
 
-    def fake_unload(*, enabled, timeout_s, model=None):
-        calls.append({"enabled": enabled, "timeout_s": timeout_s, "model": model})
+    def fake_unload(*, enabled, timeout_s, port=None):
+        calls.append({"enabled": enabled, "timeout_s": timeout_s, "port": port})
         return True
 
     monkeypatch.setattr(
-        "ytagent.orchestrator.unload_lm_studio_model", fake_unload
+        "ytagent.orchestrator.unload_llm", fake_unload
     )
     # Stub production so we exercise wiring without touching GPU/filesystem.
     with patch("ytagent.orchestrator.ProductionAgent") as MockProd:
@@ -35,7 +35,7 @@ def test_unload_called_once_before_production(staged_video, monkeypatch):
 
     assert len(calls) == 1
     assert calls[0]["enabled"] is True
-    assert calls[0]["model"] == AppConfig().agents.lm_studio_model
+    assert calls[0]["port"] == AppConfig().agents.llm_port
     MockProd.assert_called_once()
 
 
@@ -43,7 +43,7 @@ def test_unload_failure_does_not_stop_pipeline(staged_video, monkeypatch):
     """VRAM-03: if unload returns False, pipeline still proceeds."""
     orch, vid = staged_video
     monkeypatch.setattr(
-        "ytagent.orchestrator.unload_lm_studio_model",
+        "ytagent.orchestrator.unload_llm",
         lambda **kw: False,
     )
     with patch("ytagent.orchestrator.ProductionAgent") as MockProd:
@@ -59,7 +59,7 @@ def test_unload_skipped_when_not_at_production_boundary(conn, monkeypatch):
     vid = create_video(conn, "test-channel", "phase9-noboundary")
     calls: list = []
     monkeypatch.setattr(
-        "ytagent.orchestrator.unload_lm_studio_model",
+        "ytagent.orchestrator.unload_llm",
         lambda **kw: calls.append(kw) or True,
     )
     orch = Orchestrator(conn=conn, config=AppConfig())

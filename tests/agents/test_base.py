@@ -39,8 +39,8 @@ def test_mock_mode_env_var(tmp_path, monkeypatch):
     assert agent._client is None
 
 
-def test_client_uses_lm_studio_url(tmp_path, monkeypatch):
-    """LLM-01: BaseAgent creates OpenAI client with LM Studio URL."""
+def test_client_uses_llm_url(tmp_path, monkeypatch):
+    """LLM-01: BaseAgent creates OpenAI client with the configured LLM URL."""
     monkeypatch.delenv("YTAGENT_MOCK", raising=False)
     monkeypatch.chdir(tmp_path)
     from ytagent.config.models import AppConfig
@@ -49,6 +49,7 @@ def test_client_uses_lm_studio_url(tmp_path, monkeypatch):
     assert agent._mock is False
     assert agent._client is not None
     assert agent._client.base_url.host == "localhost"
+    assert agent._client.base_url.port == 8080
     assert agent.model == "gemma-4"
 
 
@@ -115,6 +116,28 @@ def test_retry_logic(monkeypatch, tmp_path):
 
     assert call_count == 3
     assert result["content"] == "success"
+
+
+def test_empty_content_raises(tmp_path, monkeypatch):
+    """llama-server returns empty content when Gemma's reasoning consumes the
+    token budget. base.py must raise, not pass '' to the JSON parser downstream.
+    """
+    monkeypatch.delenv("YTAGENT_MOCK", raising=False)
+    monkeypatch.chdir(tmp_path)
+    agent = AgentUnderTest(channel_id="empty-test")
+    assert agent._mock is False
+
+    mock_response = MagicMock()
+    mock_response.choices = [MagicMock()]
+    mock_response.choices[0].message.content = ""
+    mock_response.usage.prompt_tokens = 20
+    mock_response.usage.completion_tokens = 64
+
+    agent._client = MagicMock()
+    agent._client.chat.completions.create = MagicMock(return_value=mock_response)
+
+    with pytest.raises(ValueError, match="empty content"):
+        agent.call([{"role": "user", "content": "hi"}], max_tokens=64)
 
 
 def test_cost_log(tmp_path, monkeypatch):

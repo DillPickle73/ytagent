@@ -12,8 +12,8 @@ def test_load_config_defaults(tmp_path, monkeypatch):
     config = loader.load_config(str(tmp_path / "config.yaml"))
     assert config.pipeline.max_retries == 2
     assert config.default_channel_id == "default"
-    assert config.agents.lm_studio_url == "http://localhost:1234/v1"
-    assert config.agents.lm_studio_model == "gemma-4"
+    assert config.agents.llm_url == "http://localhost:8080/v1"
+    assert config.agents.llm_model == "gemma-4"
     assert not hasattr(config.agents, "default_model")
     assert not hasattr(config.agents, "script_model")
 
@@ -24,7 +24,7 @@ def test_load_config_override(tmp_path, monkeypatch):
     data = {
         "pipeline": {"max_retries": 5},
         "default_channel_id": "my-channel",
-        "agents": {"lm_studio_model": "llama-3"},
+        "agents": {"llm_model": "llama-3"},
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(data))
     import ytagent.config.loader as loader
@@ -32,7 +32,7 @@ def test_load_config_override(tmp_path, monkeypatch):
     config = loader.load_config(str(tmp_path / "config.yaml"))
     assert config.pipeline.max_retries == 5
     assert config.default_channel_id == "my-channel"
-    assert config.agents.lm_studio_model == "llama-3"
+    assert config.agents.llm_model == "llama-3"
 
 
 def test_load_config_invalid_type(tmp_path, monkeypatch):

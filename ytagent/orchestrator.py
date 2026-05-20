@@ -9,7 +9,7 @@ from ytagent.approval.app import create_app
 from ytagent.approval.notify import notify_approval_ready
 from ytagent.config.models import AppConfig
 from ytagent.db.state_machine import PipelineState, advance_state, create_video, TRANSITIONS, FAILED_STATES
-from ytagent.tools.vram import unload_lm_studio_model
+from ytagent.tools.vram import unload_llm
 
 # Maps each state to the next success state and the agent that handles it.
 # None as agent_name means auto-advance (no agent work required).
@@ -107,12 +107,12 @@ class Orchestrator:
                         agent = ScriptAgent(conn=self.conn, config=self.config, channel_id=ch)
                         agent.generate(video_id=video_id)
                     elif agent_name == "production":
-                        # VRAM-02/03: evict LM Studio model before wan2gp subprocess starts.
-                        # Failure is logged inside unload_lm_studio_model; we never block on it.
-                        unload_ok = unload_lm_studio_model(
-                            enabled=self.config.agents.lm_studio_unload_enabled,
-                            timeout_s=self.config.agents.lm_studio_unload_timeout_s,
-                            model=self.config.agents.lm_studio_model,
+                        # VRAM-02/03: kill llama-server before wan2gp subprocess starts.
+                        # Failure is logged inside unload_llm; we never block on it.
+                        unload_ok = unload_llm(
+                            enabled=self.config.agents.llm_unload_enabled,
+                            timeout_s=self.config.agents.llm_unload_timeout_s,
+                            port=self.config.agents.llm_port,
                         )
                         logger.info(
                             f"[orchestrator] VRAM handoff: unload_ok={unload_ok}; "

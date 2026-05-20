@@ -183,7 +183,7 @@ def main():
     out = {
         "ts":       datetime.now(timezone.utc).isoformat(),
         "git_sha":  _git_sha(),
-        "model":    config.agents.lm_studio_model,
+        "model":    config.agents.llm_model,
         "n_videos": args.n,
         "videos":   videos,
         "aggregate": _aggregate(videos),
