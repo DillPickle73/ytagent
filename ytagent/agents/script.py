@@ -219,13 +219,24 @@ class ScriptAgent(BaseAgent):
 
         last_rejection_reason: str | None = None
         for attempt in range(3):
-            script = self._call_with_tools(
-                top_topic=top_topic,
-                excluded=excluded,
-                rejection_reason=last_rejection_reason,
-                rating_context=rating_context,
-                rejection_context=rejection_context,
-            )
+            try:
+                script = self._call_with_tools(
+                    top_topic=top_topic,
+                    excluded=excluded,
+                    rejection_reason=last_rejection_reason,
+                    rating_context=rating_context,
+                    rejection_context=rejection_context,
+                )
+            except ValueError as e:
+                # Malformed JSON or schema-invalid structure — treat as a
+                # rejection and re-prompt with the reason, same as a content
+                # rejection. Network errors (RETRYABLE) are not ValueError and
+                # still propagate to a hard FAILED_SCRIPT.
+                last_rejection_reason = str(e)
+                logger.warning(
+                    f"[script] Attempt {attempt + 1} rejected -- {e}"
+                )
+                continue
             valid, reason = self._validate(script, excluded)
             if valid:
                 self._save(script, video_id)
@@ -392,6 +403,17 @@ class ScriptAgent(BaseAgent):
             len(line["narration"].split()) for line in result.get("lines", [])
         )
         result["word_count"] = computed_word_count
+
+        # Structural validation (Weeks 3-4 item 7, adapted): reject wrong-shape
+        # output here so generate()'s loop re-prompts. This replaces the rejected
+        # response_format approach — Gemma 4 + LM Studio grammar-engine breaks on
+        # it (see memory project_phase7_closed). json.loads above already raises
+        # ValueError on non-JSON, so both failure modes flow through one path.
+        from ytagent.validation import validate_script as _vs
+
+        _vr = _vs(result)
+        if not _vr.ok:
+            raise ValueError(f"schema_invalid: {_vr.detail}")
 
         return result
 

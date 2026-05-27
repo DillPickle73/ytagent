@@ -443,3 +443,61 @@ def test_save_uses_db_topic_slug_when_video_id_provided(conn, tmp_path, monkeypa
     assert out_path.name == "demo-topic.json"
     assert out_path.exists()
     assert script["topic_slug"] == "demo-topic"
+
+
+def test_schema_invalid_output_triggers_reprompt(conn, monkeypatch):
+    """Weeks 3-4 item 7 (adapted): a ValueError out of _call_with_tools (malformed
+    JSON or schema-invalid structure) is treated as a rejection and re-prompted,
+    not a hard failure. generate() recovers on the next attempt."""
+    _write_topic_queue("test-channel")
+    agent = _make_agent(conn)
+    agent._mock = False
+
+    attempts = {"n": 0}
+
+    def raise_then_succeed(top_topic, excluded, rejection_reason=None, **kwargs):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise ValueError("schema_invalid: lines: List should have at least 1 item")
+        return dict(VALID_SCRIPT, lines=list(VALID_SCRIPT["lines"]))
+
+    monkeypatch.setattr(agent, "_call_with_tools", raise_then_succeed)
+    result = agent.generate()
+
+    assert attempts["n"] == 2
+    assert result["hook_style"] == "shocking_stat"
+
+
+def test_call_with_tools_rejects_schema_invalid_json(conn, monkeypatch):
+    """The structural gate lives inside _call_with_tools: a parsed-but-invalid
+    payload (missing required fields) raises ValueError."""
+    agent = _make_agent(conn)
+    agent._mock = False
+
+    class _Msg:
+        content = '{"topic_slug": "x", "lines": []}'  # missing required fields
+
+    class _Choice:
+        message = _Msg()
+
+    class _Usage:
+        prompt_tokens = 1
+        completion_tokens = 1
+
+    class _Resp:
+        choices = [_Choice()]
+        usage = _Usage()
+
+    class _FakeClient:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**kwargs):
+                    return _Resp()
+
+    agent._client = _FakeClient()
+    monkeypatch.setattr(agent, "_log_call", lambda *a, **k: None)
+
+    import pytest as _pytest
+    with _pytest.raises(ValueError):
+        agent._call_with_tools(top_topic={"title": "T", "score": 0.5}, excluded=set())
