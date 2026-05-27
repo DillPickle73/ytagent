@@ -75,3 +75,6 @@ pytest>=8.0
 # Observability (Week 1)
 arize-phoenix>=4.0.0
 openinference-instrumentation-openai>=0.1.0
+
+# Eval substrate (Week 5)
+deepeval>=1.0.0

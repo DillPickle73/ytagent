@@ -18,6 +18,18 @@ class AgentsConfig(BaseModel):
     llm_unload_timeout_s: float = 10.0
 
 
+class JudgeConfig(BaseModel):
+    """Cloud judge for eval grading. A model STRONGER/DIFFERENT than the local
+    generator (no self-judging). Disabled automatically when api_key_env is unset
+    so $0-dev stays intact. Default = cheapest capable tier; swap via base_url/model."""
+    enabled: bool = True            # master switch; still requires the key to be set
+    base_url: str = "https://api.openai.com/v1"
+    model: str = "gpt-4o-mini"      # cheapest capable; configurable
+    api_key_env: str = "OPENAI_API_KEY"
+    sample_fraction: float = 0.10   # weekly sampling rate (Task 6)
+    max_tokens: int = 512
+
+
 class VideoConfig(BaseModel):
     width: int = 1080
     height: int = 1920
@@ -88,6 +100,7 @@ class Wan2gpConfig(BaseModel):
 class AppConfig(BaseModel):
     pipeline: PipelineConfig = PipelineConfig()
     agents: AgentsConfig = AgentsConfig()
+    judge: JudgeConfig = JudgeConfig()
     video: VideoConfig = VideoConfig()
     quota: QuotaConfig = QuotaConfig()
     approval: ApprovalConfig = ApprovalConfig()
