@@ -236,23 +236,15 @@ class SeoThumbnailAgent(BaseAgent):
                 )
                 metadata = self._call_claude(script, competitor_data, rating_context, rejection_context)
 
-            # Validate field constraints (log warnings, don't fail)
-            if len(metadata.get("title_a", "")) > 70:
-                logger.warning(
-                    f"[seo_thumbnail] title_a exceeds 70 chars: {len(metadata['title_a'])}"
-                )
-            if len(metadata.get("title_b", "")) > 70:
-                logger.warning(
-                    f"[seo_thumbnail] title_b exceeds 70 chars: {len(metadata['title_b'])}"
-                )
-            if len(metadata.get("tags", [])) != 15:
-                logger.warning(
-                    f"[seo_thumbnail] tags count: {len(metadata.get('tags', []))} (expected 15)"
-                )
-            if len(metadata.get("hashtags", [])) != 3:
-                logger.warning(
-                    f"[seo_thumbnail] hashtags count: {len(metadata.get('hashtags', []))} (expected 3)"
-                )
+            # Hard structural validation (Weeks 3-4 item 7, adapted). Was a set
+            # of log-only warnings; now a malformed shape raises and the except
+            # below routes the video to FAILED_SEO instead of shipping bad
+            # metadata downstream. No response_format (see project_phase7_closed).
+            from ytagent.validation import validate_seo as _vseo
+
+            _vr = _vseo(metadata)
+            if not _vr.ok:
+                raise ValueError(f"seo schema invalid: {_vr.detail}")
 
             # Generate thumbnail
             self._generate_thumbnail(

@@ -297,3 +297,29 @@ def test_tool_schema_has_required_fields():
     ]
     for field in expected:
         assert field in required, f"Missing required field {field!r} in tool schema"
+
+
+def test_invalid_metadata_raises_and_fails_seo(seo_agent_with_video, monkeypatch):
+    """Weeks 3-4 item 7 (adapted): metadata failing the SeoMetadata schema raises
+    and the video is advanced to FAILED_SEO instead of shipping bad metadata."""
+    import pytest as _pytest
+
+    agent, vid, tmp_path = seo_agent_with_video
+    bad_fixture = {
+        "tool_input": {
+            "title_a": "x",
+            "title_b": "y",
+            "description": "d",
+            "tags": ["a", "b"],                 # too few (<10)
+            "hashtags": ["#AI", "#Tech"],       # only 2, and no #Shorts
+            "thumbnail_prompt": "p",
+            "thumbnail_text": "t",
+        }
+    }
+    monkeypatch.setattr(agent, "_load_fixture", lambda: bad_fixture)
+
+    with _pytest.raises(ValueError):
+        agent.generate_metadata(vid)
+
+    row = agent.conn.execute("SELECT state FROM videos WHERE id=?", (vid,)).fetchone()
+    assert row["state"] == "FAILED_SEO"
