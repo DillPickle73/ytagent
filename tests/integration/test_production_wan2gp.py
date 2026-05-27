@@ -48,8 +48,8 @@ requires_wan2gp = pytest.mark.skipif(
 def _run_produce(tmp_path, monkeypatch):
     """Shared helper: build a real non-mock agent and run produce() against the
     demo script fixture under tmp_path."""
-    import ytagent.agents.production as prod_module
-    from ytagent.agents.production import ProductionAgent
+    import ytagent.stages.production as prod_module
+    from ytagent.stages.production import ProductionAgent
     from ytagent.config.loader import load_config
     from ytagent.db.schema import init_db
     from ytagent.db.state_machine import (
@@ -63,7 +63,7 @@ def _run_produce(tmp_path, monkeypatch):
     config = load_config("config.yaml")
     db = init_db(":memory:")
 
-    fixture = Path("ytagent/agents/fixtures/script_fixture.json")
+    fixture = Path("ytagent/stages/fixtures/script_fixture.json")
     script_data = json.loads(fixture.read_text())
     topic_slug = script_data["topic_slug"]
     vid = create_video(db, "test", topic_slug)

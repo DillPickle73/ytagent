@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from ytagent.agents.wan2gp_client import Wan2gpClient, Wan2gpUnavailable
+from ytagent.stages.wan2gp_client import Wan2gpClient, Wan2gpUnavailable
 
 
 # ----------------------------------------------------------------------

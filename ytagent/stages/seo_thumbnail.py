@@ -12,7 +12,7 @@ from pathlib import Path
 
 from loguru import logger
 
-from ytagent.agents.base import BaseAgent, RETRYABLE, BACKOFF
+from ytagent.stages.base import BaseAgent, RETRYABLE, BACKOFF
 from ytagent.config.models import AppConfig
 from ytagent.db.helpers import get_rating_averages, get_rejection_feedback
 from ytagent.db.state_machine import PipelineState, advance_state

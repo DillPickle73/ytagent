@@ -361,7 +361,7 @@ def is_duplicate(
 # ResearchAgent class
 # ---------------------------------------------------------------------------
 
-from ytagent.agents.base import BaseAgent
+from ytagent.stages.base import BaseAgent
 from ytagent.config.models import AppConfig
 
 

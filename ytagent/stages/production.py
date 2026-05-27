@@ -18,8 +18,8 @@ from pathlib import Path
 
 from loguru import logger
 
-from ytagent.agents.base import BaseAgent
-from ytagent.agents.wan2gp_client import (
+from ytagent.stages.base import BaseAgent
+from ytagent.stages.wan2gp_client import (
     Wan2gpClient,
     Wan2gpUnavailable,
     sanitize_wan2gp_prompt,

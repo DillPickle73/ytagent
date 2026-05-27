@@ -10,7 +10,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from ytagent.agents.production import ProductionAgent
+from ytagent.stages.production import ProductionAgent
 from ytagent.config.models import AppConfig
 from ytagent.db.schema import init_db
 from ytagent.db.state_machine import PipelineState, advance_state, create_video
@@ -41,7 +41,7 @@ def agent(db, config):
 @pytest.fixture
 def script_on_disk(tmp_path):
     """Create a script JSON file in the expected location for produce()."""
-    fixture = Path("ytagent/agents/fixtures/script_fixture.json")
+    fixture = Path("ytagent/stages/fixtures/script_fixture.json")
     script_data = json.loads(fixture.read_text())
     script_dir = tmp_path / "test" / "scripts"
     script_dir.mkdir(parents=True)
@@ -219,9 +219,9 @@ def test_make_scene_visual_returns_dict(agent, db, tmp_path):
 
 def test_produce_mock_returns_fixture(agent, db, tmp_path, monkeypatch):
     """VIDP-01 + VIDP-08: produce() in mock mode returns fixture with mock=True."""
-    import ytagent.agents.production as prod_module
+    import ytagent.stages.production as prod_module
 
-    fixture = Path("ytagent/agents/fixtures/script_fixture.json")
+    fixture = Path("ytagent/stages/fixtures/script_fixture.json")
     script_data = json.loads(fixture.read_text())
     topic_slug = script_data["topic_slug"]
 
@@ -317,7 +317,7 @@ def test_produce_pillow_fallback(agent, db, tmp_path, monkeypatch):
     if _sh.which("ffmpeg") is None:
         pytest.skip("ffmpeg not on PATH")
     import subprocess as sp
-    import ytagent.agents.production as prod_module
+    import ytagent.stages.production as prod_module
 
     # Force non-mock + no wan2gp
     monkeypatch.setenv("YTAGENT_MOCK", "0")
@@ -388,7 +388,7 @@ def test_produce_pillow_fallback(agent, db, tmp_path, monkeypatch):
         CompositeVideoClip, "close", lambda self: None, raising=False,
     )
 
-    fixture = Path("ytagent/agents/fixtures/script_fixture.json")
+    fixture = Path("ytagent/stages/fixtures/script_fixture.json")
     script_data = json.loads(fixture.read_text())
     topic_slug = script_data["topic_slug"]
 
@@ -439,7 +439,7 @@ def test_produce_duration_assertion_adapts_to_scene_count(agent, db, tmp_path, m
     if _sh.which("ffmpeg") is None:
         pytest.skip("ffmpeg not on PATH")
     import subprocess as sp
-    import ytagent.agents.production as prod_module
+    import ytagent.stages.production as prod_module
 
     monkeypatch.setenv("YTAGENT_MOCK", "0")
     monkeypatch.setenv("WAN2GP_ROOT", "")
@@ -490,7 +490,7 @@ def test_produce_duration_assertion_adapts_to_scene_count(agent, db, tmp_path, m
         CompositeVideoClip, "close", lambda self: None, raising=False,
     )
 
-    fixture = Path("ytagent/agents/fixtures/script_fixture.json")
+    fixture = Path("ytagent/stages/fixtures/script_fixture.json")
     script_data = json.loads(fixture.read_text())
     # Truncate the script to 6 lines so the expected total is ~30s
     script_data["lines"] = script_data["lines"][:6]
@@ -609,9 +609,9 @@ def test_produce_pillow_fallback_unit_probe(agent, db, tmp_path, monkeypatch):
     mode, produce() still returns the fixture (_detect_wan2gp is never called
     because the mock short-circuit returns first). Guards against accidental
     coupling of the env gate into the mock path."""
-    import ytagent.agents.production as prod_module
+    import ytagent.stages.production as prod_module
 
-    fixture = Path("ytagent/agents/fixtures/script_fixture.json")
+    fixture = Path("ytagent/stages/fixtures/script_fixture.json")
     script_data = json.loads(fixture.read_text())
     topic_slug = script_data["topic_slug"]
     vid = create_video(db, "test", topic_slug)
@@ -639,8 +639,8 @@ def test_produce_pillow_fallback_unit_probe(agent, db, tmp_path, monkeypatch):
 
 def test_orchestrator_production_wiring(db, config, script_on_disk, monkeypatch):
     """Integration: orchestrator dispatches ProductionAgent at SEO_DONE->PRODUCED."""
-    from ytagent.agents.script import ScriptAgent
-    from ytagent.agents.seo_thumbnail import SeoThumbnailAgent
+    from ytagent.stages.script import ScriptAgent
+    from ytagent.stages.seo_thumbnail import SeoThumbnailAgent
     from ytagent.orchestrator import Orchestrator
 
     tmp_path, script_data = script_on_disk

@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ytagent.agents.seo_thumbnail import (
+from ytagent.stages.seo_thumbnail import (
     ACCENT_COLORS,
     SEO_THUMBNAIL_TOOL,
     SeoThumbnailAgent,
@@ -26,7 +26,7 @@ from ytagent.db.state_machine import PipelineState, advance_state, create_video
 _SCRIPT_FIXTURE_PATH = (
     Path(__file__).parent.parent.parent
     / "ytagent"
-    / "agents"
+    / "stages"
     / "fixtures"
     / "script_fixture.json"
 )
@@ -59,7 +59,7 @@ def seo_agent_with_video(conn, tmp_path, monkeypatch):
 
     # Carry over class methods we depend on by delegating all attribute access
     patched_path.cwd = original_path.cwd
-    monkeypatch.setattr("ytagent.agents.seo_thumbnail.Path", patched_path)
+    monkeypatch.setattr("ytagent.stages.seo_thumbnail.Path", patched_path)
 
     agent = SeoThumbnailAgent(conn=conn, config=AppConfig(), channel_id=channel_id)
     return agent, vid, tmp_path

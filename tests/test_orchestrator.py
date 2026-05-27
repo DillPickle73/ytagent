@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 from ytagent.orchestrator import Orchestrator
-from ytagent.agents.production import ProductionAgent
-from ytagent.agents.script import ScriptAgent
-from ytagent.agents.seo_thumbnail import SeoThumbnailAgent
+from ytagent.stages.production import ProductionAgent
+from ytagent.stages.script import ScriptAgent
+from ytagent.stages.seo_thumbnail import SeoThumbnailAgent
 from ytagent.db.state_machine import PipelineState, create_video
 from ytagent.config.models import AppConfig
 

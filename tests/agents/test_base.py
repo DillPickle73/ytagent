@@ -3,7 +3,7 @@ import json
 import pytest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
-from ytagent.agents.base import BaseAgent
+from ytagent.stages.base import BaseAgent
 
 
 class AgentUnderTest(BaseAgent):
@@ -111,7 +111,7 @@ def test_retry_logic(monkeypatch, tmp_path):
     agent._client = MagicMock()
     agent._client.chat.completions.create = fake_create
 
-    with patch("ytagent.agents.base.time.sleep"):
+    with patch("ytagent.stages.base.time.sleep"):
         result = agent.call([{"role": "user", "content": "test"}])
 
     assert call_count == 3

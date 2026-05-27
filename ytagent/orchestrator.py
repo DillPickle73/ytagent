@@ -1,10 +1,10 @@
 import sqlite3
 import threading
 from loguru import logger
-from ytagent.agents.production import ProductionAgent
+from ytagent.stages.production import ProductionAgent
 from ytagent.agents.research import ResearchAgent
-from ytagent.agents.script import ScriptAgent
-from ytagent.agents.seo_thumbnail import SeoThumbnailAgent
+from ytagent.stages.script import ScriptAgent
+from ytagent.stages.seo_thumbnail import SeoThumbnailAgent
 from ytagent.approval.app import create_app
 from ytagent.approval.notify import notify_approval_ready
 from ytagent.config.models import AppConfig

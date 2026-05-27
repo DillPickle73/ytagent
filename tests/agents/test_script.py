@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ytagent.agents.script import (
+from ytagent.stages.script import (
     CONTRAST_WORDS,
     DEFINITION_PATTERNS,
     HOOK_STYLES,

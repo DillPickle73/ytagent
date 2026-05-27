@@ -10,8 +10,8 @@ import subprocess
 
 import pytest
 
-from ytagent.agents import wan2gp_client as mod
-from ytagent.agents.wan2gp_client import (
+from ytagent.stages import wan2gp_client as mod
+from ytagent.stages.wan2gp_client import (
     Wan2gpClient,
     Wan2gpUnavailable,
     sanitize_wan2gp_prompt,
