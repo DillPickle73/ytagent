@@ -35,6 +35,39 @@ FAILED_STATES = {
     PipelineState.FAILED_SEO,
 }
 
+# Structured error taxonomy (Harnesses.md §3). transient/validation are
+# retryable; model_refusal/tool_error case-by-case; fatal never retries.
+ERROR_KINDS = frozenset(
+    {"transient", "validation", "model_refusal", "tool_error", "fatal"}
+)
+
+# Maps the stage being verified to its videos column (Harnesses.md §4).
+VERIFIED_AT_COLUMNS = {
+    "script": "script_verified_at",
+    "seo_thumbnail": "seo_verified_at",
+    "production": "production_verified_at",
+}
+
+
+def mark_verified(conn: sqlite3.Connection, video_id: int, stage: str) -> None:
+    """Stamp <stage>_verified_at = now for a video. Raises KeyError on unknown stage."""
+    col = VERIFIED_AT_COLUMNS[stage]
+    conn.execute(
+        f"UPDATE videos SET {col} = ? WHERE id = ?",
+        (datetime.utcnow().isoformat(), video_id),
+    )
+    conn.commit()
+
+
+def is_fully_verified(conn: sqlite3.Connection, video_id: int) -> bool:
+    """True only if every stage's verified_at is non-null."""
+    row = conn.execute(
+        "SELECT script_verified_at, seo_verified_at, production_verified_at "
+        "FROM videos WHERE id = ?",
+        (video_id,),
+    ).fetchone()
+    return bool(row) and all(row[c] for c in VERIFIED_AT_COLUMNS.values())
+
 
 def create_video(conn: sqlite3.Connection, channel_id: str, topic_slug: str) -> int:
     """Insert a new video row in QUEUED state and return its integer id."""
@@ -52,6 +85,7 @@ def advance_state(
     to_state: PipelineState,
     error: str | None = None,
     prompt_version: str | None = None,
+    error_kind: str | None = None,
 ) -> None:
     """Transition a video to a new state, enforcing valid transitions.
 
@@ -92,8 +126,8 @@ def advance_state(
 
     conn.execute(
         "INSERT INTO state_transitions "
-        "(video_id, channel_id, from_state, to_state, error, ts, prompt_version) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "(video_id, channel_id, from_state, to_state, error, ts, prompt_version, error_kind) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (
             video_id,
             channel_id,
@@ -102,6 +136,7 @@ def advance_state(
             error,
             now,
             prompt_version,
+            error_kind,
         ),
     )
     conn.commit()

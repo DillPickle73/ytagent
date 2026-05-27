@@ -76,3 +76,13 @@ def test_init_db_idempotent_on_already_migrated(tmp_path):
     c2.close()
     assert "prompt_version" in cols_st
     assert "verified_at" in cols_v
+
+
+def test_verified_at_and_error_kind_columns_exist():
+    """Weeks 3-4: per-stage verified_at columns + error_kind taxonomy column."""
+    from ytagent.db.schema import init_db
+    conn = init_db(":memory:")
+    vcols = {r["name"] for r in conn.execute("PRAGMA table_info(videos)")}
+    assert {"script_verified_at", "seo_verified_at", "production_verified_at"} <= vcols
+    tcols = {r["name"] for r in conn.execute("PRAGMA table_info(state_transitions)")}
+    assert "error_kind" in tcols

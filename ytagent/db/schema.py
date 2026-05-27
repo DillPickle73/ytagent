@@ -130,6 +130,12 @@ def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
     for ddl in (
         "ALTER TABLE state_transitions ADD COLUMN prompt_version TEXT",
         "ALTER TABLE videos ADD COLUMN verified_at TEXT",
+        # Weeks 3-4 reliability layer: structured error taxonomy + per-stage
+        # verification gate (Harnesses.md §3/§4, Architecture Verdict §2).
+        "ALTER TABLE state_transitions ADD COLUMN error_kind TEXT",
+        "ALTER TABLE videos ADD COLUMN script_verified_at TEXT",
+        "ALTER TABLE videos ADD COLUMN seo_verified_at TEXT",
+        "ALTER TABLE videos ADD COLUMN production_verified_at TEXT",
     ):
         try:
             conn.execute(ddl)

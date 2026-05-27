@@ -153,3 +153,23 @@ def test_advance_state_prompt_version_on_failure_path(conn):
     ).fetchone()
     assert row["prompt_version"] == "v2"
     assert row["error"] == "boom"
+
+
+def test_mark_verified_and_full_verification(conn):
+    from ytagent.db.state_machine import mark_verified, is_fully_verified, create_video
+    vid = create_video(conn, "c", "slug")
+    assert not is_fully_verified(conn, vid)
+    for stage in ("script", "seo_thumbnail", "production"):
+        mark_verified(conn, vid, stage)
+    assert is_fully_verified(conn, vid)
+
+
+def test_advance_state_records_error_kind(conn):
+    from ytagent.db.state_machine import advance_state, create_video, PipelineState
+    vid = create_video(conn, "c", "slug")
+    advance_state(conn, vid, PipelineState.FAILED_SCRIPT, error="boom", error_kind="validation")
+    row = conn.execute(
+        "SELECT error_kind FROM state_transitions WHERE video_id=? ORDER BY id DESC LIMIT 1",
+        (vid,),
+    ).fetchone()
+    assert row["error_kind"] == "validation"
