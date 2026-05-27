@@ -97,6 +97,33 @@ CREATE TABLE IF NOT EXISTS rejection_feedback (
     ts         TEXT    NOT NULL DEFAULT (datetime('now'))
 )"""
 
+CREATE_JUDGE_SCORES = """
+CREATE TABLE IF NOT EXISTS judge_scores (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    video_id   INTEGER NOT NULL REFERENCES videos(id),
+    channel_id TEXT    NOT NULL,
+    model      TEXT    NOT NULL,
+    hook       INTEGER NOT NULL CHECK (hook    BETWEEN 1 AND 5),
+    pacing     INTEGER NOT NULL CHECK (pacing  BETWEEN 1 AND 5),
+    density    INTEGER NOT NULL CHECK (density BETWEEN 1 AND 5),
+    voice      INTEGER NOT NULL CHECK (voice   BETWEEN 1 AND 5),
+    cta        INTEGER NOT NULL CHECK (cta     BETWEEN 1 AND 5),
+    reasoning  TEXT,
+    ts         TEXT    NOT NULL DEFAULT (datetime('now'))
+)"""
+
+CREATE_HOOK_EVALS = """
+CREATE TABLE IF NOT EXISTS hook_evals (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    video_id   INTEGER REFERENCES videos(id),
+    channel_id TEXT    NOT NULL,
+    candidates TEXT    NOT NULL,   -- JSON array of hook strings
+    winner_idx INTEGER NOT NULL,
+    reasoning  TEXT,
+    model      TEXT,
+    ts         TEXT    NOT NULL DEFAULT (datetime('now'))
+)"""
+
 
 def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
     """Initialize SQLite database with all tables and WAL mode enabled.
@@ -121,6 +148,8 @@ def init_db(db_path: str = "data/ytagent.db") -> sqlite3.Connection:
         CREATE_VISUAL_LOG,
         CREATE_VIDEO_RATINGS,
         CREATE_REJECTION_FEEDBACK,
+        CREATE_JUDGE_SCORES,
+        CREATE_HOOK_EVALS,
     ]:
         conn.execute(stmt)
     # Week 1 observability migrations. SQLite has no ADD COLUMN IF NOT EXISTS,

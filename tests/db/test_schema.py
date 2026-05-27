@@ -10,6 +10,8 @@ def test_init_db_creates_all_tables(conn):
         ).fetchall()
     ]
     expected = [
+        "hook_evals",
+        "judge_scores",
         "metrics",
         "quota_usage",
         "rejection_feedback",
@@ -21,6 +23,14 @@ def test_init_db_creates_all_tables(conn):
         "visual_log",
     ]
     assert tables == expected
+
+
+def test_eval_tables_exist():
+    from ytagent.db.schema import init_db
+    conn = init_db(":memory:")
+    tables = {r["name"] for r in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"judge_scores", "hook_evals"} <= tables
 
 
 def test_channel_id_columns(conn):

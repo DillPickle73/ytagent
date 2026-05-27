@@ -55,3 +55,34 @@ def get_rejection_feedback(conn: sqlite3.Connection, video_id: int) -> dict | No
     if result["issues"]:
         result["issues"] = json.loads(result["issues"])
     return result
+
+
+def record_judge_scores(conn, video_id, channel_id, scores) -> None:
+    """Persist a JudgeScores dataclass for a video."""
+    conn.execute(
+        "INSERT INTO judge_scores "
+        "(video_id, channel_id, model, hook, pacing, density, voice, cta, reasoning) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (video_id, channel_id, scores.model, scores.hook, scores.pacing,
+         scores.density, scores.voice, scores.cta, scores.reasoning),
+    )
+    conn.commit()
+
+
+def record_hook_eval(conn, video_id, channel_id, candidates, winner_idx, reasoning, model) -> None:
+    conn.execute(
+        "INSERT INTO hook_evals "
+        "(video_id, channel_id, candidates, winner_idx, reasoning, model) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (video_id, channel_id, json.dumps(candidates), winner_idx, reasoning, model),
+    )
+    conn.commit()
+
+
+def get_judged_video_ids(conn, channel_id) -> set:
+    """Video ids that already have a judge score (so sampling doesn't re-grade)."""
+    rows = conn.execute(
+        "SELECT DISTINCT video_id FROM judge_scores WHERE channel_id = ?",
+        (channel_id,),
+    ).fetchall()
+    return {r["video_id"] for r in rows}
