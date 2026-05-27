@@ -8,7 +8,7 @@ from flask import (
 )
 from loguru import logger
 
-from ytagent.db.state_machine import PipelineState, advance_state
+from ytagent.db.state_machine import PipelineState, advance_state, is_fully_verified
 
 
 def create_app(conn: sqlite3.Connection, config=None) -> Flask:
@@ -81,6 +81,10 @@ def create_app(conn: sqlite3.Connection, config=None) -> Flask:
             if not val or not val.isdigit() or not (1 <= int(val) <= 10):
                 errors.append("All three ratings are required before approving.")
                 break
+        # Verification gate (Harnesses.md §4): refuse approval until every stage's
+        # output has passed validation (script/seo/production verified_at set).
+        if not is_fully_verified(conn, video_id):
+            errors.append("Video has not passed all stage validations and cannot be approved.")
 
         if errors:
             # Re-render review with errors

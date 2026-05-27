@@ -8,8 +8,21 @@ from ytagent.agents.seo_thumbnail import SeoThumbnailAgent
 from ytagent.approval.app import create_app
 from ytagent.approval.notify import notify_approval_ready
 from ytagent.config.models import AppConfig
-from ytagent.db.state_machine import PipelineState, advance_state, create_video, TRANSITIONS, FAILED_STATES
+from ytagent.db.helpers import (
+    load_script_artifact,
+    load_metadata_artifact,
+    production_output_path,
+)
+from ytagent.db.state_machine import (
+    PipelineState,
+    advance_state,
+    create_video,
+    mark_verified,
+    TRANSITIONS,
+    FAILED_STATES,
+)
 from ytagent.tools.vram import unload_llm
+from ytagent.validation import validate_script, validate_seo, validate_production
 
 # Maps each state to the next success state and the agent that handles it.
 # None as agent_name means auto-advance (no agent work required).
@@ -40,6 +53,42 @@ AGENT_CLASS = {
     "production":    ProductionAgent,
 }
 
+# Weeks 3-4 reliability layer: each stage's output is validated before its
+# verified_at column is stamped. Keys match PIPELINE_STAGES agent_name strings
+# and state_machine.VERIFIED_AT_COLUMNS keys.
+STAGE_VALIDATORS = {
+    "script":        ("script",   validate_script),
+    "seo_thumbnail": ("metadata", validate_seo),
+    "production":    ("video",    validate_production),
+}
+
+
+class StageValidationError(ValueError):
+    """Raised when a stage's output fails its schema/artifact validation. Carries
+    an error taxonomy kind so the orchestrator records it on the failed transition."""
+
+    def __init__(self, error_kind: str, detail: str):
+        super().__init__(detail)
+        self.error_kind = error_kind
+
+
+def _classify_exception(exc: Exception) -> str:
+    """Map a raised exception to the structured error taxonomy."""
+    from openai import (
+        APIConnectionError,
+        APITimeoutError,
+        RateLimitError,
+        InternalServerError,
+    )
+
+    if isinstance(exc, StageValidationError):
+        return exc.error_kind
+    if isinstance(exc, (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError)):
+        return "transient"
+    if isinstance(exc, (ValueError, KeyError)):
+        return "validation"
+    return "fatal"
+
 
 class Orchestrator:
     """Pipeline orchestrator: advances one video at a time through all stages.
@@ -68,6 +117,30 @@ class Orchestrator:
         t = threading.Thread(target=_run, daemon=True, name="approval-server")
         t.start()
         logger.info(f"[orchestrator] Approval server started at http://127.0.0.1:{port}")
+
+    def _run_validation_gate(self, agent_name: str, video_id: int, channel_id: str) -> None:
+        """Validate the stage's output artifact; stamp <stage>_verified_at on pass.
+
+        On a validation miss, raises StageValidationError carrying the error
+        taxonomy kind so the caller records it on the FAILED_* transition.
+        """
+        slug = self.conn.execute(
+            "SELECT topic_slug FROM videos WHERE id=?", (video_id,)
+        ).fetchone()["topic_slug"]
+        artifact_kind, validator = STAGE_VALIDATORS[agent_name]
+        if artifact_kind == "script":
+            result = validator(load_script_artifact(channel_id, slug))
+        elif artifact_kind == "metadata":
+            result = validator(load_metadata_artifact(channel_id, slug))
+        else:  # "video"
+            result = validator(production_output_path(channel_id, slug))
+        if not result.ok:
+            raise StageValidationError(
+                result.error_kind or "validation",
+                f"{agent_name} validation failed: {result.detail}",
+            )
+        mark_verified(self.conn, video_id, agent_name)
+        logger.info(f"[orchestrator] {agent_name} output verified for video {video_id}")
 
     def process_video(self, video_id: int) -> PipelineState:
         """Process a single video through the pipeline until PENDING_APPROVAL or failure.
@@ -127,6 +200,15 @@ class Orchestrator:
                         logger.info(
                             f"[orchestrator] Agent '{agent_name}' would run here (stub)"
                         )
+                # Weeks 3-4 validation gate: validate the artifact this stage
+                # produced and stamp <stage>_verified_at. A miss raises
+                # StageValidationError, routed to FAILED_* below. Each stage also
+                # self-validates before its own success-advance (script re-prompt
+                # loop, SEO hard-validate, production ffprobe), so on the happy
+                # path this gate confirms and stamps rather than re-failing.
+                if agent_name in STAGE_VALIDATORS:
+                    self._run_validation_gate(agent_name, video_id, ch)
+
                 # Some agents (e.g. SeoThumbnailAgent) advance state internally
                 # on success. Skip the redundant transition so we don't get
                 # "Invalid transition SEO_DONE -> SEO_DONE".
@@ -138,6 +220,7 @@ class Orchestrator:
                 if current_after != to_state:
                     advance_state(self.conn, video_id, to_state, prompt_version=prompt_version)
             except Exception as e:
+                kind = _classify_exception(e)
                 fail_state = STAGE_FAIL_MAP.get(from_state)
                 # Guard: agent may have already advanced to FAILED state internally
                 current_after = PipelineState(
@@ -151,12 +234,22 @@ class Orchestrator:
                         f"{current_after.value}, skipping redundant fail transition"
                     )
                     return current_after
+                # A post-advance validation miss (e.g. SEO already at SEO_DONE)
+                # has no legal edge to its FAILED_* state; don't crash the loop on
+                # a secondary invalid transition — log and surface the current state.
+                if fail_state and fail_state not in TRANSITIONS.get(current_after, []):
+                    logger.error(
+                        f"[orchestrator] Video {video_id} failed at {from_state.value} "
+                        f"({kind}: {e}) but {current_after.value} -> {fail_state.value} "
+                        f"is not a legal transition; leaving state unchanged"
+                    )
+                    return current_after
                 if fail_state and row["retry_count"] < self.max_retries:
                     logger.warning(
                         f"[orchestrator] Video {video_id} failed at "
                         f"{from_state.value}: {e}. Marking for retry..."
                     )
-                    advance_state(self.conn, video_id, fail_state, error=str(e), prompt_version=prompt_version)
+                    advance_state(self.conn, video_id, fail_state, error=str(e), prompt_version=prompt_version, error_kind=kind)
                     # Return current state; caller may re-invoke process_video to retry
                 else:
                     logger.error(
@@ -164,7 +257,7 @@ class Orchestrator:
                         f"at {from_state.value}: {e}"
                     )
                     if fail_state:
-                        advance_state(self.conn, video_id, fail_state, error=str(e), prompt_version=prompt_version)
+                        advance_state(self.conn, video_id, fail_state, error=str(e), prompt_version=prompt_version, error_kind=kind)
                 return PipelineState(
                     self.conn.execute(
                         "SELECT state FROM videos WHERE id=?", (video_id,)

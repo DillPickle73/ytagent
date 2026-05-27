@@ -21,6 +21,10 @@ def test_unload_called_once_before_production(staged_video, monkeypatch):
     orch, vid = staged_video
     calls: list[dict] = []
 
+    # These tests exercise VRAM-unload wiring with MagicMock agents that write no
+    # artifacts; the Weeks 3-4 validation gate is orthogonal here, so neutralize it.
+    monkeypatch.setattr(Orchestrator, "_run_validation_gate", lambda self, *a, **k: None)
+
     def fake_unload(*, enabled, timeout_s, model=None):
         calls.append({"enabled": enabled, "timeout_s": timeout_s, "model": model})
         return True
@@ -42,6 +46,7 @@ def test_unload_called_once_before_production(staged_video, monkeypatch):
 def test_unload_failure_does_not_stop_pipeline(staged_video, monkeypatch):
     """VRAM-03: if unload returns False, pipeline still proceeds."""
     orch, vid = staged_video
+    monkeypatch.setattr(Orchestrator, "_run_validation_gate", lambda self, *a, **k: None)
     monkeypatch.setattr(
         "ytagent.orchestrator.unload_llm",
         lambda **kw: False,
@@ -58,6 +63,7 @@ def test_unload_skipped_when_not_at_production_boundary(conn, monkeypatch):
     """Unload must NOT fire for the script or seo stages."""
     vid = create_video(conn, "test-channel", "phase9-noboundary")
     calls: list = []
+    monkeypatch.setattr(Orchestrator, "_run_validation_gate", lambda self, *a, **k: None)
     monkeypatch.setattr(
         "ytagent.orchestrator.unload_llm",
         lambda **kw: calls.append(kw) or True,

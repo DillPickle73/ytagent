@@ -6,7 +6,7 @@ import pytest
 from pathlib import Path
 
 from ytagent.db.schema import init_db
-from ytagent.db.state_machine import PipelineState, advance_state, create_video
+from ytagent.db.state_machine import PipelineState, advance_state, create_video, mark_verified
 from ytagent.config.models import AppConfig
 
 
@@ -50,6 +50,11 @@ def _make_pending_video(conn, tmp_path, channel_id="default", slug="test-topic")
     advance_state(conn, video_id, PipelineState.SEO_DONE)
     advance_state(conn, video_id, PipelineState.PRODUCED)
     advance_state(conn, video_id, PipelineState.PENDING_APPROVAL)
+
+    # Model the orchestrator validation gate: a video only reaches a real
+    # PENDING_APPROVAL with all three stages verified.
+    for stage in ("script", "seo_thumbnail", "production"):
+        mark_verified(conn, video_id, stage)
 
     # Create metadata JSON
     meta_dir = tmp_path / "data" / channel_id / "metadata"
@@ -222,6 +227,33 @@ def test_approve_flow(conn, tmp_path, monkeypatch):
     assert rating["rating_hook"] == 8
     assert rating["rating_retention"] == 7
     assert rating["rating_uniqueness"] == 9
+
+
+def test_approve_refused_when_not_fully_verified(conn, tmp_path, monkeypatch):
+    """Weeks 3-4: the approval gate refuses a video whose stages aren't all verified."""
+    monkeypatch.chdir(tmp_path)
+    from ytagent.approval.app import create_app
+    app = create_app(conn, AppConfig())
+    app.config["TESTING"] = True
+    client = app.test_client()
+
+    video_id = _make_pending_video(conn, tmp_path, slug="unverified-topic")
+    # Clear the production verification stamp -> not fully verified.
+    conn.execute("UPDATE videos SET production_verified_at = NULL WHERE id = ?", (video_id,))
+    conn.commit()
+
+    response = client.post(f"/approve/{video_id}", data={
+        "selected_title": "Shocking Truth About AI",
+        "rating_hook": "8",
+        "rating_retention": "7",
+        "rating_uniqueness": "9",
+        "description": "Updated description.",
+    })
+
+    assert response.status_code == 200
+    assert "has not passed all stage validations" in response.data.decode()
+    row = conn.execute("SELECT state FROM videos WHERE id=?", (video_id,)).fetchone()
+    assert row["state"] == "PENDING_APPROVAL"
 
 
 # ---------------------------------------------------------------------------

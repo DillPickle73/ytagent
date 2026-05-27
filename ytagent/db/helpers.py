@@ -1,5 +1,21 @@
 import json
 import sqlite3
+from pathlib import Path
+
+
+def load_script_artifact(channel_id: str, topic_slug: str) -> dict:
+    """Read the script JSON a stage wrote, for the orchestrator validation gate."""
+    return json.loads(Path(f"data/{channel_id}/scripts/{topic_slug}.json").read_text())
+
+
+def load_metadata_artifact(channel_id: str, topic_slug: str) -> dict:
+    """Read the SEO metadata JSON a stage wrote, for the validation gate."""
+    return json.loads(Path(f"data/{channel_id}/metadata/{topic_slug}.json").read_text())
+
+
+def production_output_path(channel_id: str, topic_slug: str) -> Path:
+    """Path of the final rendered MP4 (matches production.py renders dir layout)."""
+    return Path(f"data/{channel_id}/renders/{topic_slug}.mp4")
 
 
 def get_rating_averages(conn: sqlite3.Connection, channel_id: str, n: int = 10) -> dict | None:
