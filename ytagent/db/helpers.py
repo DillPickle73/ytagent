@@ -86,3 +86,20 @@ def get_judged_video_ids(conn, channel_id) -> set:
         (channel_id,),
     ).fetchall()
     return {r["video_id"] for r in rows}
+
+
+def get_judge_vs_human(conn, channel_id) -> list[dict]:
+    """Per-video pairing of judge hook score (1-5, scaled to 10) vs human hook
+    rating (1-10), for videos that have both. For correlation/spot-checks."""
+    rows = conn.execute(
+        "SELECT j.video_id, j.hook AS judge_hook, r.rating_hook AS human_hook "
+        "FROM judge_scores j JOIN video_ratings r ON r.video_id = j.video_id "
+        "WHERE j.channel_id = ?",
+        (channel_id,),
+    ).fetchall()
+    return [
+        {"video_id": r["video_id"],
+         "judge_hook_10": r["judge_hook"] * 2,   # 1-5 → 2-10 scale
+         "human_hook": r["human_hook"]}
+        for r in rows
+    ]
