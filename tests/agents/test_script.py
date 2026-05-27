@@ -501,3 +501,29 @@ def test_call_with_tools_rejects_schema_invalid_json(conn, monkeypatch):
     import pytest as _pytest
     with _pytest.raises(ValueError):
         agent._call_with_tools(top_topic={"title": "T", "score": 0.5}, excluded=set())
+
+
+def test_pairwise_hook_swaps_in_winner(conn, monkeypatch):
+    from ytagent.stages.script import ScriptAgent
+    agent = _make_agent(conn)
+    agent._mock = False
+    # judge available + picks candidate index 1
+    agent.judge.available = True
+    agent.judge.model = "gpt-4o-mini"
+    monkeypatch.setattr(agent, "_generate_alt_hooks", lambda t, o, n=2: ["WINNER hook", "alt2"])
+    monkeypatch.setattr(agent.judge, "rank_hooks", lambda topic, hooks: (1, "punchier"))
+
+    script = {"topic_title": "T", "lines": [{"narration": "orig", "b_roll": "x", "section": "hook"}]}
+    agent._pairwise_hook_select(script, video_id=None)
+    assert script["lines"][0]["narration"] == "WINNER hook"
+    row = conn.execute("SELECT winner_idx FROM hook_evals ORDER BY id DESC LIMIT 1").fetchone()
+    assert row["winner_idx"] == 1
+
+
+def test_pairwise_noop_without_judge(conn, monkeypatch):
+    agent = _make_agent(conn)
+    agent.judge.available = False
+    script = {"topic_title": "T", "lines": [{"narration": "orig", "b_roll": "x", "section": "hook"}]}
+    agent._pairwise_hook_select(script, video_id=None)
+    assert script["lines"][0]["narration"] == "orig"  # unchanged
+    assert conn.execute("SELECT COUNT(*) c FROM hook_evals").fetchone()["c"] == 0

@@ -157,6 +157,8 @@ class ScriptAgent(BaseAgent):
         super().__init__(channel_id=channel_id, config=config)
         self.conn = conn
         self.config = config
+        from ytagent.judge import JudgeClient
+        self.judge = JudgeClient(config)
 
     # ------------------------------------------------------------------
     # Public API
@@ -239,6 +241,7 @@ class ScriptAgent(BaseAgent):
                 continue
             valid, reason = self._validate(script, excluded)
             if valid:
+                self._pairwise_hook_select(script, video_id)
                 self._save(script, video_id)
                 return script
             else:
@@ -457,6 +460,51 @@ class ScriptAgent(BaseAgent):
             return (False, f"word_count_exceeded:{total_words}")
 
         return (True, None)
+
+    def _pairwise_hook_select(self, script: dict, video_id: int | None) -> None:
+        """If a judge is available, generate 2 alternate hooks, let the judge rank
+        all 3, swap in the winner, and log the eval. No-op when judge is absent."""
+        if not self.judge.available or not script.get("lines"):
+            return
+        topic = script.get("topic_title", "")
+        original = script["lines"][0]["narration"]
+        alts = self._generate_alt_hooks(topic, original, n=2)
+        candidates = [original, *alts]
+        if len(candidates) < 2:
+            return
+        ranked = self.judge.rank_hooks(topic, candidates)
+        if ranked is None:
+            return
+        winner_idx, reasoning = ranked
+        if winner_idx != 0:
+            script["lines"][0]["narration"] = candidates[winner_idx]
+            logger.info(f"[script] pairwise hook winner=#{winner_idx} ({reasoning[:60]})")
+        from ytagent.db.helpers import record_hook_eval
+        record_hook_eval(self.conn, video_id, self.channel_id, candidates,
+                         winner_idx, reasoning, self.judge.model)
+
+    def _generate_alt_hooks(self, topic: str, original: str, n: int = 2) -> list[str]:
+        """Ask the generator for n alternate one-line hooks. Returns [] on failure."""
+        sys_p = (
+            "You write YouTube Shorts hooks. Output ONLY a JSON array of "
+            f"{n} distinct one-sentence hooks (strings), no prose."
+        )
+        user = f"Topic: {topic}\nExisting hook (write DIFFERENT ones): {original}"
+        try:
+            resp = self._client.chat.completions.create(
+                model=self.model, max_tokens=256,
+                messages=[{"role": "system", "content": sys_p},
+                          {"role": "user", "content": user}],
+            )
+            import json as _json
+            raw = self._extract_json(resp.choices[0].message.content)
+            # _extract_json brace-matches objects; for an array, fall back to direct parse
+            arr = _json.loads(raw) if raw.strip().startswith("[") else _json.loads(
+                resp.choices[0].message.content[resp.choices[0].message.content.find("["):])
+            return [str(h) for h in arr][:n]
+        except Exception as e:
+            logger.warning(f"[script] alt-hook generation failed (non-fatal): {e}")
+            return []
 
     def _save(self, script: dict, video_id: int | None) -> Path:
         """Write script JSON to data/{channel_id}/scripts/{topic_slug}.json.
