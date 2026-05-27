@@ -174,3 +174,24 @@ Those files are durable plain markdown — read them as project documentation,
 don't treat them as a workflow system. Phase 9 (VRAM orchestration) and any
 future work do not require any specific planning harness; work on whatever
 the user asks for, reading relevant `.planning/` docs when they add context.
+
+## Research Notes (External Vault)
+
+Research, architecture decisions, and the improvement roadmap for this project
+live in Dillan's Obsidian vault, outside this directory:
+
+`D:\Dillan Stuff\10 Projects\YouTube Agent\Research\`
+
+Start with `_Index.md` for the doc map and master "what's right / wrong /
+improve" table, then `Architecture Verdict.md` and `Improvement Roadmap.md`.
+Topic docs cover: Harnesses, Orchestration Frameworks, Local LLM Serving,
+Tool Use Patterns, Memory, Evaluation & Observability, Video Pipeline.
+
+When Dillan asks for changes that map to a roadmap item ("do the llama-server
+migration", "add WhisperX", "wire Phoenix"), read the relevant topic doc
+first — it explains *why* the change is being made and what the success
+criteria are. Each topic doc ends with a ranked "what to improve" list; the
+roadmap sequences those across weeks/months.
+
+Implement one phase at a time and stop for review (per Dillan's global
+CLAUDE.md). Don't try to execute the whole roadmap in one session.
