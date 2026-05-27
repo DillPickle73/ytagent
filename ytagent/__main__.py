@@ -86,9 +86,13 @@ def main():
         result = orchestrator.run(topic_slug="demo-topic")
         if result:
             print(f"Demo complete. Final state: {result.value}")
+    elif len(sys.argv) > 1 and sys.argv[1] == "judge-sample":
+        from ytagent.eval_sampling import sample_and_judge
+        n = sample_and_judge(conn, config, config.default_channel_id)
+        print(f"Judge sampling complete. Graded {n} video(s).")
     else:
         print(f"YTAgent initialized. Channel: {config.default_channel_id}")
-        print("Run with 'demo' argument to process a test video: python -m ytagent demo")
+        print("Run with 'demo' to process a test video, or 'judge-sample' to grade approved videos.")
 
 
 if __name__ == "__main__":
