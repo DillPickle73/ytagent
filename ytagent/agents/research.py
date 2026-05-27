@@ -10,6 +10,27 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from loguru import logger
+from pydantic import ValidationError
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+)
+
+from ytagent.schemas import ScrapedVideo
+
+# Retry transient network failures on the research data calls (item 6). Targets
+# ConnectionError/TimeoutError and other OSError subclasses — which is what
+# requests-based libs (pytrends, google-api-client) raise on transient faults.
+# yt-dlp wraps some failures in its own DownloadError (not retried here); those
+# still fall through to each function's `except Exception -> return []` net.
+_NET_RETRY = retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=4),
+    retry=retry_if_exception_type((ConnectionError, TimeoutError, OSError)),
+    reraise=True,
+)
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -87,7 +108,12 @@ def scrape_channel_videos(channel_url: str, days: int = 30) -> list[dict]:
     videos = []
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
+
+            @_NET_RETRY
+            def _extract():
+                return ydl.extract_info(url, download=False)
+
+            info = _extract()
             if not info:
                 return []
             for entry in (info.get('entries') or []):
@@ -98,13 +124,23 @@ def scrape_channel_videos(channel_url: str, days: int = 30) -> list[dict]:
                     upload_dt = datetime.strptime(upload_raw, '%Y%m%d')
                     if upload_dt < cutoff:
                         continue
-                videos.append({
-                    'title': entry.get('title', ''),
-                    'view_count': entry.get('view_count', 0) or 0,
-                    'upload_date': upload_raw,
-                    'video_id': entry.get('id', ''),
-                    'channel': entry.get('uploader', ''),
-                })
+                # Item 4: drop malformed records (e.g. empty title, negative
+                # view_count) instead of letting them flow into scoring/dedup.
+                try:
+                    rec = ScrapedVideo.model_validate({
+                        'title': entry.get('title', ''),
+                        'view_count': entry.get('view_count', 0) or 0,
+                        'upload_date': upload_raw,
+                        'video_id': entry.get('id', ''),
+                        'channel': entry.get('uploader', ''),
+                    }).model_dump()
+                except ValidationError:
+                    logger.warning(
+                        f"[research] dropped malformed scrape record: "
+                        f"{entry.get('title', '?')!r}"
+                    )
+                    continue
+                videos.append(rec)
     except Exception as e:
         logger.warning(f"[research] Failed to scrape {channel_url}: {e}")
     return videos
@@ -132,8 +168,13 @@ def fetch_trends(keywords: list[str], timeout_s: int = 10) -> list[str]:
     try:
         from pytrends.request import TrendReq
         pytrends = TrendReq(hl='en-US', tz=360, timeout=(timeout_s, timeout_s))
-        pytrends.build_payload(keywords[:5], timeframe='today 1-m')
-        df = pytrends.interest_over_time()
+
+        @_NET_RETRY
+        def _fetch():
+            pytrends.build_payload(keywords[:5], timeframe='today 1-m')
+            return pytrends.interest_over_time()
+
+        df = _fetch()
         if df.empty:
             logger.warning("[research] pytrends returned empty dataframe")
             return []
@@ -162,17 +203,29 @@ def search_youtube_ytdlp(query: str, max_results: int = 10) -> list[dict]:
             'ignoreerrors': True,
         }
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(f'ytsearch{max_results}:{query}', download=False)
+
+            @_NET_RETRY
+            def _extract():
+                return ydl.extract_info(f'ytsearch{max_results}:{query}', download=False)
+
+            info = _extract()
             if not info:
                 return []
-            return [
-                {
-                    'title': e.get('title', ''),
-                    'view_count': e.get('view_count', 0) or 0,
-                    'upload_date': e.get('upload_date', ''),
-                }
-                for e in (info.get('entries') or []) if e
-            ]
+            out = []
+            for e in (info.get('entries') or []):
+                if not e:
+                    continue
+                try:
+                    out.append(ScrapedVideo.model_validate({
+                        'title': e.get('title', ''),
+                        'view_count': e.get('view_count', 0) or 0,
+                        'upload_date': e.get('upload_date', ''),
+                    }).model_dump())
+                except ValidationError:
+                    logger.warning(
+                        f"[research] dropped malformed search record: {e.get('title', '?')!r}"
+                    )
+            return out
     except Exception as e:
         logger.warning(f"[research] yt-dlp search failed for '{query}': {e}")
         return []
@@ -195,15 +248,26 @@ def search_youtube_api(query: str, max_results: int = 10) -> list[dict]:
         request = youtube.search().list(
             q=query, part='snippet', type='video', maxResults=max_results
         )
-        response = request.execute()
-        return [
-            {
-                'title': item['snippet']['title'],
-                'view_count': 0,  # search.list doesn't return view counts
-                'upload_date': item['snippet']['publishedAt'][:10].replace('-', ''),
-            }
-            for item in response.get('items', [])
-        ]
+
+        @_NET_RETRY
+        def _execute():
+            return request.execute()
+
+        response = _execute()
+        out = []
+        for item in response.get('items', []):
+            snippet = item.get('snippet', {})
+            try:
+                out.append(ScrapedVideo.model_validate({
+                    'title': snippet.get('title', ''),
+                    'view_count': 0,  # search.list doesn't return view counts
+                    'upload_date': snippet.get('publishedAt', '')[:10].replace('-', ''),
+                }).model_dump())
+            except ValidationError:
+                logger.warning(
+                    f"[research] dropped malformed API record: {snippet.get('title', '?')!r}"
+                )
+        return out
     except Exception as e:
         logger.warning(f"[research] YouTube API search failed for '{query}': {e}")
         return []
@@ -385,18 +449,33 @@ class ResearchAgent(BaseAgent):
             timeout_s=self.config.research.pytrends_timeout_s,
         )
 
+        # Item 5: cap the fallback fan-out. Without a cap the chain can fire up
+        # to 6 network searches; useful trend discovery finishes well under that,
+        # and beyond it we're just re-querying near-duplicate terms.
+        max_search_calls = self.config.research.max_search_calls
+        search_calls = 0
         trend_search_videos = []
         if not trend_results:
             # Fallback 1: yt-dlp search (D-07)
             for kw in trending_keywords[:3]:
-                results = search_youtube_ytdlp(kw, max_results=5)
-                trend_search_videos.extend(results)
+                if search_calls >= max_search_calls:
+                    break
+                trend_search_videos.extend(search_youtube_ytdlp(kw, max_results=5))
+                search_calls += 1
 
             if not trend_search_videos:
                 # Fallback 2: YouTube API stub (D-08)
                 for kw in trending_keywords[:3]:
-                    results = search_youtube_api(kw, max_results=5)
-                    trend_search_videos.extend(results)
+                    if search_calls >= max_search_calls:
+                        break
+                    trend_search_videos.extend(search_youtube_api(kw, max_results=5))
+                    search_calls += 1
+
+        # Item 5: research is "partial" when the primary trend signal (pytrends)
+        # failed AND the fallback searches also yielded nothing — we still have
+        # competitor data, but no independent trend confirmation. Downstream/
+        # observability can treat partial queues with lower confidence.
+        partial = (not trend_results) and (not trend_search_videos)
 
         # Step 6: Build candidate topics
         # Candidates come from: top competitor videos (as topics) + trend search results
@@ -503,6 +582,7 @@ class ResearchAgent(BaseAgent):
         queue = {
             'channel_id': self.channel_id,
             'generated_at': datetime.utcnow().isoformat() + 'Z',
+            'partial': partial,
             'topics': [
                 {
                     'rank': i + 1,
@@ -533,9 +613,11 @@ class ResearchAgent(BaseAgent):
         return out_path
 
     def _empty_queue(self) -> dict:
-        """Return an empty queue structure."""
+        """Return an empty queue structure. An empty queue is partial by
+        definition — research found no usable topics this run."""
         return {
             'channel_id': self.channel_id,
             'generated_at': datetime.utcnow().isoformat() + 'Z',
+            'partial': True,
             'topics': [],
         }

@@ -45,6 +45,8 @@ class ResearchConfig(BaseModel):
     dedup_window_days: int = 90
     dedup_overlap_threshold: float = 0.60
     pytrends_timeout_s: int = 10
+    # Item 5: hard cap on fallback trend-search network calls per run.
+    max_search_calls: int = 5
 
 
 class ProductionConfig(BaseModel):

@@ -529,3 +529,76 @@ def test_dedup_empty_keywords(mem_conn):
     _insert_topic_history(mem_conn, "ch1", ["finance", "money"], days_ago=5)
     result = is_duplicate(mem_conn, [], "ch1")
     assert result is False
+
+
+# ---------------------------------------------------------------------------
+# Weeks 3-4 reliability layer: record validation, partial flag, fan-out cap
+# ---------------------------------------------------------------------------
+
+
+def test_scrape_drops_malformed_records(monkeypatch):
+    """Item 4: scrape_channel_videos drops records that fail ScrapedVideo
+    validation (e.g. negative view_count) instead of passing them downstream."""
+    from unittest.mock import MagicMock
+
+    info = {"entries": [
+        {"title": "Good Video", "view_count": 1000, "upload_date": "", "id": "g1", "uploader": "Ch"},
+        {"title": "Bad Video", "view_count": -5, "upload_date": "", "id": "b1", "uploader": "Ch"},
+    ]}
+    ydl_instance = MagicMock()
+    ydl_instance.__enter__ = MagicMock(return_value=ydl_instance)
+    ydl_instance.__exit__ = MagicMock(return_value=False)
+    ydl_instance.extract_info = MagicMock(return_value=info)
+    monkeypatch.setitem(
+        __import__("sys").modules, "yt_dlp",
+        MagicMock(YoutubeDL=MagicMock(return_value=ydl_instance)),
+    )
+
+    from ytagent.agents.research import scrape_channel_videos
+    out = scrape_channel_videos("https://youtube.com/@Ch")
+    assert len(out) == 1
+    assert out[0]["title"] == "Good Video"
+
+
+def test_run_marks_partial_when_no_competitors(mem_conn, app_config, monkeypatch, tmp_path):
+    """Item 5: an empty queue (no competitor videos) is flagged partial=True."""
+    monkeypatch.chdir(tmp_path)
+    app_config.competitors.channels = ["https://youtube.com/@Ch"]
+    monkeypatch.setattr(
+        "ytagent.agents.research.scrape_channel_videos",
+        lambda url, days=30: [],
+    )
+    agent = ResearchAgent(conn=mem_conn, config=app_config, channel_id="partial-test")
+    agent._mock = False
+    result = agent.run()
+    assert result["topics"] == []
+    assert result["partial"] is True
+
+
+def test_search_fanout_capped(mem_conn, monkeypatch, tmp_path):
+    """Item 5: the fallback search fan-out stops at max_search_calls."""
+    monkeypatch.chdir(tmp_path)
+    config = AppConfig(
+        competitors={"channels": ["https://youtube.com/@TechChannel"]},
+        research={"max_search_calls": 2},
+    )
+    ytdlp_calls = []
+
+    monkeypatch.setattr(
+        "ytagent.agents.research.scrape_channel_videos",
+        lambda url, days=30: FAKE_VIDEOS,
+    )
+    monkeypatch.setattr(
+        "ytagent.agents.research.fetch_trends",
+        lambda keywords, timeout_s=10: [],
+    )
+    monkeypatch.setattr(
+        "ytagent.agents.research.search_youtube_ytdlp",
+        lambda query, max_results=5: ytdlp_calls.append(query) or [],
+    )
+
+    agent = ResearchAgent(conn=mem_conn, config=config, channel_id="cap-test")
+    agent._mock = False
+    agent.run()
+
+    assert len(ytdlp_calls) == 2, f"expected fan-out capped at 2, got {len(ytdlp_calls)}"
