@@ -12,3 +12,22 @@ venv/
 
 # System dependency binaries (ffmpeg, llama.cpp, espeak) — downloaded, not vendored
 .deps/
+
+# Local run logs (demo/bench iterations)
+.runlogs/
+
+# DeepEval local cache
+.deepeval/
+
+# Claude Code local settings + agent worktrees
+.claude/
+
+# Tool caches / coverage
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Windows cruft
+Thumbs.db
+desktop.ini
